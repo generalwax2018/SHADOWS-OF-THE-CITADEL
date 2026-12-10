@@ -114,7 +114,9 @@ standing there. Select a card to open it full size, or to move there.
   the sea rolls under a storm, the forge throws sparks, fog drifts through the pines, banners sway.
 - **Replace the generated art with paintings:** drop an image at `assets/art/<id>.webp` or `.jpg` (illustration only, the game adds
   the frame and text; tall 2:3 paintings work best) or `assets/card/<id>.webp` (a complete card) and it is used
-  automatically. All eight formerly generated missions now have paintings this way. See
+  automatically. All eight formerly generated missions now have both: the full painted card on the mission cards and
+  the text-free painting in the board's live windows. Feats, the end screens, the Traitor reveal and the campaign
+  chapters have paintings too. See
   [docs/MISSION_ART.md](docs/MISSION_ART.md) for the file names, what is still missing and ready-made prompts.
 - Cards animate as the game changes: a **+N** floats up when you make progress, a card pulses red when it has two
   rounds or fewer left, it is stamped **COMPLETE** and flips away when finished, and it is stamped **FAILED**, greys out

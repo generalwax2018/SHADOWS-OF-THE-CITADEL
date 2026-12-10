@@ -449,19 +449,18 @@
       document.body.appendChild(host);
       M.attach(host, C.questDef('sea'));
       await new Promise(r => setTimeout(r, 50));
-      check('an art-only painting is placed inside the frame window', !!host.querySelector('g[clip-path] image.art-photo'));
-      check('an art-only painting wins: the full-card file is not used when an illustration exists', !host.querySelector('image.card-photo'));
+      check('a full painted card wins on cards when both files exist', !!host.querySelector('svg > image.card-photo') && !host.querySelector('image.art-photo, image.art-bleed'));
       host.remove();
-      // with no illustration, a full-card painting covers the whole card
-      setProbe('assets/art/sea', false);
+      // with no full card, the art-only painting is placed inside the frame window
+      setProbe('assets/card/sea', false);
       const hostC = document.createElement('div');
       hostC.innerHTML = M.art(C.questDef('sea'));
       document.body.appendChild(hostC);
       M.attach(hostC, C.questDef('sea'));
       await new Promise(r => setTimeout(r, 80));
-      check('a full-card painting covers the whole card when there is no illustration', !!hostC.querySelector('svg > image.card-photo') && !hostC.querySelector('image.art-photo'));
+      check('an art-only painting is placed inside the frame window when there is no full card', !!hostC.querySelector('g[clip-path] image.art-photo') && !hostC.querySelector('image.card-photo'));
       hostC.remove();
-      setProbe('assets/art/sea', true);
+      clearProbe('assets/card/sea');
 
       // a freshly downloaded JPG (no WebP yet) must still be picked up, and WebP must win when both exist
       M._probes[M.versioned('assets/art/forge.webp')] = Promise.resolve(false);
@@ -476,6 +475,7 @@
 
       // tall paintings: full-bleed on cards, panning in the live windows
       setProbe('assets/art/mountains', { w: 671, h: 1000 });
+      setProbe('assets/card/mountains', false);              // no full card, so the tall painting is used
       const hostT = document.createElement('div');
       hostT.innerHTML = M.art(C.questDef('mountains'));
       document.body.appendChild(hostT);
@@ -486,7 +486,7 @@
       check('a tall painting fills the whole card behind the title', !!hostT.querySelector('svg.bleed > image.art-bleed') && !hostT.querySelector('image.art-photo'));
       check('a tall painting pans slowly in the live window', lvT.el.classList.contains('lv-bleed') && !!lvT.el.querySelector('.lv-art') && !!lvT.el.querySelector('.lv-glow'));
       lvT.destroy(); lvT.el.remove(); hostT.remove();
-      clearProbe('assets/art/mountains');
+      clearProbe('assets/art/mountains'); clearProbe('assets/card/mountains');
 
       const hostP = document.createElement('div');
       hostP.innerHTML = M.art(C.questDef('pass'));
@@ -514,6 +514,14 @@
       check('every major engine event maps to a chronicle card', badMap.length === 0, badMap.join(','));
       check('a progress card shows the amount gained', D({ text: 'X advances Y: +4 (4/13).', cls: 'win' }).title === 'Mission Progress +4');
       check('lines that only set up an event produce no card', D({ text: 'Shadow: an arrow finds Lord Harren.', cls: 'lose' }) === null);
+      {
+        const featCards = C.DEFENDERS.map(d => D({ text: `${d.name}: ${d.feat.name}! Something happens.`, cls: 'win' }));
+        check('every Feat card carries that Feat\'s painting', featCards.every((d, k) => d && d.img && d.img.includes(`assets/feats/${C.DEFENDERS[k].feat.id}.webp`)));
+        const featOk = await Promise.all(featCards.map(d => new Promise(r => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = d.img; })));
+        const sceneOk = await Promise.all(['ui/victory', 'ui/defeat', 'ui/traitor', 'ui/muster', 'chapters/1', 'chapters/5'].map(p => new Promise(r => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = 'assets/' + p + '.webp'; })));
+        check('the Feat, end-screen, Traitor and chapter paintings all load', featOk.every(Boolean) && sceneOk.every(Boolean));
+        check('unmasking the Traitor shows the Traitor painting', /assets\/ui\/traitor\.webp/.test(D({ text: 'Scout Elira is the Traitor! Cast out.', cls: 'win' }).img || ''));
+      }
 
       H.clearChronicle();
       H.chronicle(D({ text: 'Shadow: a siege engine rolls up. (+1)', cls: 'lose' }));

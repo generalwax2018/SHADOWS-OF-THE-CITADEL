@@ -50,7 +50,10 @@
     bar.querySelector('[data-a="dismiss"]').onclick = () => { bar.remove(); crashShown = false; };
     document.body.appendChild(bar);
   }
-  window.addEventListener('error', e => { if (e instanceof ErrorEvent) reportError(e.error || e.message); });
+  // "ResizeObserver loop ..." is a harmless browser notice (a resize callback changed layout, so the rest is delivered
+  // next frame), not a script error, so it must not raise the crash bar.
+  const BENIGN = /ResizeObserver loop/;
+  window.addEventListener('error', e => { if (e instanceof ErrorEvent && !BENIGN.test(String(e.message || ''))) reportError(e.error || e.message); });
   window.addEventListener('unhandledrejection', e => reportError(e.reason));
   // ---------- helpers ----------
   function el(tag, cls, html) {
@@ -315,6 +318,7 @@
   }
   function renderNow() {
     if (!game) return;
+    warmArt();
     const s = game;
     const before = captureTokens();
     const prevHand = ui.prev ? ui.prev.hand : [];
@@ -890,13 +894,17 @@
         (game.rumors.length ? `<span>Named in ${C.suspicion(game)[i]} of ${game.rumors.length} rumors</span>` : '') + '</div>';
     }
     return `<div class="poster${opts.loyalty ? ' ' + opts.loyalty : ''}">` +
-      `<div class="poster-art"><img src="assets/${d.img}.webp" alt="Portrait of ${esc(d.name)}"><span class="poster-role">${esc(d.role)}</span></div>` +
+      (opts.traitorArt
+        // the secret Traitor sees the hooded painting, with their own portrait set into the corner
+        ? `<div class="poster-art traitor-art"><img src="${SCENE_ART.traitor}" alt=""><img class="poster-inset" src="assets/${d.img}.webp" alt="Portrait of ${esc(d.name)}"><span class="poster-role">${esc(d.role)}</span></div>`
+        : `<div class="poster-art"><img src="assets/${d.img}.webp" alt="Portrait of ${esc(d.name)}"><span class="poster-role">${esc(d.role)}</span></div>`) +
       '<div class="poster-body">' +
       (opts.banner || '') +
       `<small class="poster-title">${esc(d.title)}</small><h2${opts.titleId === false ? '' : ' id="modalTitle"'}>${esc(d.name)}</h2>` +
       `<div class="poster-hp" aria-label="${hp} of ${d.hp} health">${hearts}<span>${d.hp} health</span></div>` +
       `<div class="poster-box power"><small>Power, always on</small><b>${esc(pName)}</b><p>${esc(pText || '')}</p></div>` +
-      `<div class="poster-box feat${p && p.featUsed ? ' used' : ''}"><small>Feat, once per game, free${p && p.featUsed ? ': used' : ''}</small><b>${esc(d.feat.name)}</b><p>${esc(d.feat.text)}</p></div>` +
+      `<div class="poster-box feat${p && p.featUsed ? ' used' : ''}"><img class="feat-art" src="${featArt(d)}" alt="" loading="lazy">` +
+      `<small>Feat, once per game, free${p && p.featUsed ? ': used' : ''}</small><b>${esc(d.feat.name)}</b><p>${esc(d.feat.text)}</p></div>` +
       `<p class="poster-bio">${esc(d.bio)}</p>${status}</div></div>`;
   }
   // actions: [[label, cls, fn], ...]; the first is focused. Closing without a choice runs onBack.
@@ -1060,13 +1068,31 @@
     heart:    '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5-8-11a4.500 4.500 0 018-2.500A4.500 4.500 0 0120 10c0 6-8 11-8 11z"/></svg>',
     hourglass: HOURGLASS.replace('<svg ', '<svg fill="currentColor" ')
   };
-  const CHRON_PRIORITY = { complete: 3, failed: 3, fallen: 3, traitor: 3, wrong: 2, black: 2, siege: 2, sabotage: 2, power: 2, wound: 1, progress: 1, rest: 1, dread: 1, whisper: 1, other: 1 };
+  // Paintings for big moments: each Feat (assets/feats/<feat id>.webp), the end screens and the Traitor reveal.
+  const artUrl = p => window.CitadelMissions ? window.CitadelMissions.versioned(p) : p;
+  const featArt = d => d && d.feat ? artUrl(`assets/feats/${d.feat.id}.webp`) : undefined;
+  const SCENE_ART = {
+    victory: artUrl('assets/ui/victory.webp'), defeat: artUrl('assets/ui/defeat.webp'),
+    traitor: artUrl('assets/ui/traitor.webp'), muster: artUrl('assets/ui/muster.webp')
+  };
+  const chapterArt = n => artUrl(`assets/chapters/${n}.webp`);
+  // Inline, so the relative URL resolves against the page (inside a CSS custom property it would resolve against css/).
+  const campBg = n => `background-image:linear-gradient(90deg,rgba(14,11,8,.94) 30%,rgba(14,11,8,.3)),url('${chapterArt(n)}')`;
+  // Fetched quietly once the board is up, so a Feat card or the end screen never waits for its picture.
+  function warmArt() {
+    if (warmArt.done) return;
+    warmArt.done = true;
+    const go = () => C.DEFENDERS.map(featArt).concat([SCENE_ART.victory, SCENE_ART.defeat, SCENE_ART.traitor])
+      .forEach(u => { const i = new Image(); i.decoding = 'async'; i.src = u; });
+    setTimeout(() => (window.requestIdleCallback || (f => f()))(go), 2500);
+  }
+  const CHRON_PRIORITY = { chapter: 4, complete: 3, failed: 3, fallen: 3, traitor: 3, wrong: 2, black: 2, siege: 2, sabotage: 2, power: 2, wound: 1, progress: 1, rest: 1, dread: 1, whisper: 1, other: 1 };
 
   // Turns one engine log entry into a card, or null for lines that are not worth a card.
   function describeEvent(e) {
     const t = String(e.text || ''), tone = e.cls === 'win' ? 'win' : 'lose';
     const clean = t.replace(/^Shadow:\s*/, '').replace(/^./, c => c.toUpperCase());
-    const card = (type, icon, title, text, tn) => ({ type, icon: CI[icon], title, text: text || clean, tone: tn || tone });
+    const card = (type, icon, title, text, tn, img) => ({ type, icon: CI[icon], title, text: text || clean, tone: tn || tone, img });
     let m;
     if (/ pair, (Charge|Ward|Lore|Swift):/.test(t)) {
       const pm = t.match(/^(\w+) pair, (\w+):/);
@@ -1074,15 +1100,15 @@
     }
     if (/A ward shatters/.test(t)) return card('power', 'complete', 'Ward Shatters', clean, 'win');
     { const fd = C.DEFENDERS.find(d => t.indexOf(d.name + ': ' + d.feat.name + '!') === 0);
-      if (fd) return card('power', 'complete', fd.feat.name, t.slice(fd.name.length + 2), 'win'); }
-    if (/unmakes it\. Nothing happens/.test(t)) return card('power', 'eye', 'Unmade', clean, 'win');
+      if (fd) return card('power', 'complete', fd.feat.name, t.slice(fd.name.length + 2), 'win', featArt(fd)); }
+    if (/unmakes it\. Nothing happens/.test(t)) return card('power', 'eye', 'Unmade', clean, 'win', featArt(C.defenderDef('mage')));
     if (/^Betrayal!/.test(t)) return card('traitor', 'eye', 'Betrayal at the Last', clean, 'lose');
     if (/^Sortie!.*burns/.test(t)) return card('siege', 'sword', 'Sortie: An Engine Burns', clean, 'win');
     if (/^Sortie!.*driven back/.test(t)) return card('wound', 'wound', 'Sortie Driven Back', clean, 'lose');
     if (/binds their wounds|tends .* wounds/.test(t)) return card('rest', 'heart', 'Wounds Tended', clean, 'win');
     if (/ is complete!/.test(t)) return card('complete', 'complete', 'Mission Complete', clean, 'win');
     if (/ has failed!/.test(t)) return card('failed', 'failed', 'Mission Failed', clean, 'lose');
-    if (/ is the Traitor!/.test(t)) return card('traitor', 'eye', 'The Traitor Is Unmasked', clean, 'win');
+    if (/ is the Traitor!/.test(t)) return card('traitor', 'eye', 'The Traitor Is Unmasked', clean, 'win', SCENE_ART.traitor);
     if (/ is innocent!/.test(t)) return card('wrong', 'failed', 'Wrong Accusation', clean, 'lose');
     if (/ has fallen!.* was the Traitor/.test(t)) return card('traitor', 'skull', 'The Traitor Has Fallen', clean, 'win');
     if (/ has fallen!/.test(t)) return card('fallen', 'skull', 'A Defender Has Fallen', clean, 'lose');
@@ -1114,7 +1140,8 @@
     if (c.busy || !c.q.length || !box) return;
     c.busy = true;
     const d = c.q.shift();
-    box.innerHTML = `<div class="chron ${d.tone} t-${d.type}" role="status"><div class="chron-icon">${d.icon}</div>` +
+    const lead = d.img ? `<div class="chron-art"><img src="${d.img}" alt=""></div>` : `<div class="chron-icon">${d.icon}</div>`;
+    box.innerHTML = `<div class="chron ${d.tone} t-${d.type}${d.img ? ' has-art' : ''}" role="status">${lead}` +
       `<div class="chron-body"><b>${esc(d.title)}</b><p>${esc(d.text)}</p></div></div>`;
     const card = box.firstChild, hold = c.q.length >= 2 ? 1300 : 2000;
     c.timer = setTimeout(() => {
@@ -1210,7 +1237,9 @@
     m.hidden = false;
     m._onClose = onClose || null;
     const first = $('modalCard').querySelector('button');
-    if (first) first.focus();
+    // focus without scrolling, so a long dialog (the end screen) opens at its top with its painting in view
+    if (first) first.focus({ preventScroll: true });
+    $('modalCard').scrollTop = 0;
   }
   function closeModal() {
     const m = $('modal');
@@ -1389,9 +1418,9 @@
   function saveCampaign(c) { try { localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(c)); } catch (e) { /* ignore */ } }
   function campaignRow() {
     const c = readCampaign();
-    if (c.done) return '<h3>Campaign</h3><div class="daily"><div><b>All five chapters won</b><small>A legend of the Citadel.</small></div><button type="button" data-a="camp">Start again</button></div>';
+    if (c.done) return '<h3>Campaign</h3><div class="daily camp-row" style="' + campBg(CHAPTERS.length) + '"><div><b>All five chapters won</b><small>A legend of the Citadel.</small></div><button type="button" data-a="camp">Start again</button></div>';
     const ch = CHAPTERS[c.chapter], wards = Math.min(C.WARD_MAX, c.chapter);
-    return `<h3>Campaign</h3><div class="daily"><div><b>Chapter ${c.chapter + 1} of ${CHAPTERS.length}: ${esc(ch.title)}</b>` +
+    return `<h3>Campaign</h3><div class="daily camp-row" style="${campBg(c.chapter + 1)}"><div><b>Chapter ${c.chapter + 1} of ${CHAPTERS.length}: ${esc(ch.title)}</b>` +
       `<small>${ch.size} defenders, ${ch.diff}.${wards ? ` Your veterans start with ${wards} ward${wards > 1 ? 's' : ''}.` : ''}</small></div>` +
       `<button type="button" data-a="camp">Play chapter ${c.chapter + 1}</button></div>`;
   }
@@ -1406,6 +1435,7 @@
     g.ward = Math.min(C.WARD_MAX, c.chapter);            // the perk for every chapter already won
     startFrom(g);
     toast(`Campaign chapter ${g.campaign}: ${ch.title}`, 'win');
+    chronicle({ type: 'chapter', icon: CI.complete, title: ch.title, text: `Chapter ${g.campaign} of ${CHAPTERS.length}`, tone: 'win', img: chapterArt(g.campaign) });
     maybeStartTour();
   }
   function recordCampaign(s) {
@@ -1417,7 +1447,7 @@
     if (c.chapter >= CHAPTERS.length) { c.done = true; c.chapter = CHAPTERS.length - 1; }
     saveCampaign(c);
     return c.done ? '<p class="record"><b>The campaign is won.</b> All five chapters held. A legend of the Citadel.</p>'
-      : `<p class="record">Chapter ${s.campaign} won. Next: <b>${esc(CHAPTERS[c.chapter].title)}</b>, with one more ward for your veterans.</p>`;
+      : `<div class="next-chapter"><img src="${chapterArt(c.chapter + 1)}" alt=""><p class="record">Chapter ${s.campaign} won. Next: <b>${esc(CHAPTERS[c.chapter].title)}</b>, with one more ward for your veterans.</p></div>`;
   }
 
   // ---------- achievements (kept on this device) ----------
@@ -1498,8 +1528,14 @@
       `<span>The Traitor was</span><b>${esc(dname(s.traitor))}${s.traitorRevealed ? ' (unmasked)' : ' (never found)'}</b>` +
       `<span>Seed</span><b>${s.seed}</b></div>` + highlights(s) + statsLine();
     const dailyNote = s.daily ? `<p class="record">Daily challenge ${esc(s.daily)}: streak <b>${dailyStreak(readDaily())}</b> day${dailyStreak(readDaily()) === 1 ? '' : 's'}.</p>` : '';
+    const hero = `<div class="end-hero ${o.win ? 'win' : 'lose'}"><img src="${o.win ? SCENE_ART.victory : SCENE_ART.defeat}" alt="">` +
+      `<h2 id="modalTitle">${o.win ? 'Victory' : 'Defeat'}</h2><span>${o.win ? 'The Citadel holds' : 'The Citadel falls'}</span></div>`;
+    const td = s.traitor != null && s.party[s.traitor] ? C.defenderDef(s.party[s.traitor].id) : null;
+    const reveal = td ? `<div class="traitor-reveal${s.traitorRevealed ? ' unmasked' : ''}"><img class="tr-shadow" src="${SCENE_ART.traitor}" alt="">` +
+      `<img class="tr-face" src="assets/${td.img}.webp" alt="Portrait of ${esc(td.name)}">` +
+      `<div><small>The Traitor was</small><b>${esc(dname(s.traitor))}</b><span>${s.traitorRevealed ? 'Unmasked by the defenders' : 'Never found'}</span></div></div>` : '';
     $('modal').dataset.lock = '1';
-    openModal(`<h2 id="modalTitle">${o.win ? 'Victory' : 'Defeat'}</h2><p>${esc(o.reason)}</p>${notes}${replay}${stats}${dailyNote}` +
+    openModal(`${hero}<p>${esc(o.reason)}</p>${reveal}${notes}${replay}${stats}${dailyNote}` +
       '<div class="modal-actions"><button type="button" class="ghost" data-a="replay">Replay</button>' + (online ? '' : `<button type="button" class="ghost" data-a="share">${s.daily ? 'Copy result' : 'Copy challenge link'}</button>`) +
       '<button type="button" class="ghost" data-a="view">View board</button><button type="button" class="primary" data-a="again">' +
       (online ? 'Leave game' : 'Play again') + '</button></div>');
@@ -1523,7 +1559,7 @@
     const sizes = [3, 4, 5, 6, 7].map(n => `<button type="button" data-size="${n}" class="${n === sz ? 'sel' : ''}">${n}</button>`).join('');
     const diffs = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']].map(([k, l]) => `<button type="button" data-diff="${k}" class="${k === df ? 'sel' : ''}">${l}</button>`).join('');
     $('modal').dataset.lock = '1';
-    openModal('<h2 id="modalTitle">Shadows of the Citadel</h2>' +
+    openModal(`<div class="setup-hero"><img src="${SCENE_ART.muster}" alt=""><h2 id="modalTitle">Shadows of the Citadel</h2></div>` +
       '<p>The enemy is at the gates, and one of your own is feeding them. Finish quests to seat <b>7 white swords</b>. ' +
       'Six black swords or twelve siege engines and the Citadel falls.</p>' +
       '<h3>Defenders</h3><div class="choice-row" id="sizeRow">' + sizes + '</div>' +
@@ -2028,7 +2064,7 @@
     const asked = ui.setup.myPick && ui.setup.myPick !== me.id ? `<p class="hint-line">${esc(C.defenderDef(ui.setup.myPick).name)} was already taken, so you were dealt a defender.</p>` : '';
     $('modal').dataset.lock = '1';
     // The role screen is your character sheet: who you play, what they can do, and (privately) which side you are on.
-    openModal('<h2 id="modalTitle" class="sr-only">' + (traitor ? 'You are the Traitor' : 'You are a loyal defender') + '</h2>' + posterHtml(me.id, online.seat, { titleId: false, loyalty: traitor ? 'is-traitor' : 'is-loyal',
+    openModal('<h2 id="modalTitle" class="sr-only">' + (traitor ? 'You are the Traitor' : 'You are a loyal defender') + '</h2>' + posterHtml(me.id, online.seat, { titleId: false, loyalty: traitor ? 'is-traitor' : 'is-loyal', traitorArt: traitor,
       banner: '<div class="role-banner ' + (traitor ? 'traitor' : 'loyal') + '"><small>Your secret role</small><b>' + (traitor ? 'You are the Traitor' : 'You are a loyal defender') + '</b></div>' }) +
       asked +
       (traitor ? '<p>Win by letting the Citadel fall. On your turn, press <b>Sabotage</b> to lay a plot against a mission or the gates. It is free, nobody sees it, and it springs at the start of a later turn, often someone else\'s. Witnesses will still name you and a few others, so pace yourself. If you are still hidden when the 7th white sword is seated, you break one. Do not reveal your role.</p>'
@@ -2190,7 +2226,12 @@
     let room = stage.clientWidth;
     if (!on && wrap) {
       const w = wrap.getBoundingClientRect(), st = stage.getBoundingClientRect();
-      if (w.width && w.left >= st.right - 1) room += w.width + 16;     // beside the board, not under it
+      const side = document.querySelector('.side'), sd = side ? side.getBoundingClientRect() : null;
+      // The list's column only goes to the board if the side panel already has its own column beside the board.
+      // When the side panel sits under the board, it moves up into the freed column instead and the board barely
+      // grows, so counting the column would move the list on, find too little room, move it back, every frame.
+      const sideBeside = !!sd && sd.width > 0 && sd.left >= st.right - 1;
+      if (w.width && w.left >= st.right - 1 && sideBeside) room += w.width + 16;     // beside the board, not under it
       const cap = parseFloat(getComputedStyle(stage.closest('.stage-wrap') || stage).maxWidth);
       if (cap > 0) room = Math.min(room, cap);                        // a short window caps the board's width
     }

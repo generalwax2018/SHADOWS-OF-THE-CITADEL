@@ -8,7 +8,8 @@
  *   assets/art/<mission id>.webp (or .jpg)   an illustration only (no text, no frame), roughly square, e.g. 1024x1024.
  *                                 Shown inside the generated gold frame with the title and objective, with a slow drift.
  *   assets/card/<mission id>.webp (or .jpg)  a complete card (frame and title painted in), 2:3 portrait like the four painted cards.
- *                                 Covers the whole generated card.
+ *                                 Covers the whole generated card and wins over the art-only painting on cards; the live
+ *                                 board windows keep using the art-only painting, which has no text on it.
  * If a file is missing the generated scene simply shows through. See docs/MISSION_ART.md for ready-made prompts.
  *
  * Pure string builders: no DOM access.
@@ -342,7 +343,7 @@
   // Browsers and GitHub Pages cache images (including "not found" and wrong files) for minutes. Painting URLs carry
   // this version, so changing it makes every browser fetch fresh copies. BUMP IT whenever a painting under
   // assets/art, assets/card or assets/cards is added or replaced.
-  const ART_VERSION = '7';
+  const ART_VERSION = '8';
   const versioned = u => u + '?v=' + ART_VERSION;
 
   // A probe resolves to false (no such file) or {w, h} (its pixel size). A bare `true` counts as a square image.
@@ -388,17 +389,17 @@
       im.setAttribute('preserveAspectRatio', 'xMidYMid slice');
       return im;
     };
-    // An art-only painting wins. A full-card painting is only looked for when there is no art-only one, which also
-    // spares every page load a "not found" request per mission.
-    resolveImage(assets + 'art/' + def.id).then(found => {
+    // A complete painted card wins on cards (it matches the four painted missions). The art-only painting is looked
+    // for when there is no full card, and it is still what the live board windows show (see live()).
+    resolveImage(assets + 'card/' + def.id).then(card => {
       if (!svg.isConnected) return;
-      if (!found) {
-        resolveImage(assets + 'card/' + def.id).then(card => {
-          if (!card || !svg.isConnected || svg.querySelector('.card-photo')) return;
-          svg.appendChild(make('card-photo', card.url, 0, 0, 400, 600));
-        });
+      if (card) {
+        if (!svg.querySelector('.card-photo')) { svg.appendChild(make('card-photo', card.url, 0, 0, 400, 600)); svg.classList.add('has-card'); }
         return;
       }
+      resolveImage(assets + 'art/' + def.id).then(found => { if (found && svg.isConnected) placeArt(found); });
+    });
+    function placeArt(found) {
       if (svg.querySelector('.art-photo, .art-bleed')) return;
       const r = found.r, artUrl = found.url;
       if (isPortrait(r)) {
@@ -409,7 +410,7 @@
       }
       const g = svg.querySelector('g[clip-path]');
       g.insertBefore(make('art-photo', artUrl, 28, 112, 344, 320), g.querySelector('.art-vignette'));
-    });
+    }
   }
 
   // ---------- live scenes: the board's mission windows and the expedition view ----------

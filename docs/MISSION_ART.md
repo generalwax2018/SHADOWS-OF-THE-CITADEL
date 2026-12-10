@@ -1,16 +1,28 @@
 # Mission art: how to replace the generated cards with paintings
 
-Eight of the twelve missions are drawn in code. Four already have full painted cards
-(`pass`, `banner`, `blade`, `walls`). This guide is for rendering the other eight with an image
-generator such as Grok, then dropping the files in. No code changes are needed.
+Four missions have full painted cards built in (`pass`, `banner`, `blade`, `walls`). The other eight are drawn in
+code and covered by drop-in paintings from `assets/art/` and `assets/card/`. This guide explains those files, so any of
+them can be replaced by dropping a new file in. No code changes are needed.
 
 ## Status
 
+All twelve missions are painted.
+
 | Mission | Art |
 |---|---|
-| Mend the Gates, Rescue the Scouts, Guard the Archives, Scout the Sea, Feed the Forge | painted (`assets/art/`) |
-| Hold the Pass, Recover the Banner, Seek the Relic Blade, Defend the Walls | painted full cards (`assets/quest-*.webp`) |
-| Mountain Watch, Light the Beacons, Renew the Oath | painted (ssets/art/) |
+| Hold the Pass, Recover the Banner, Seek the Relic Blade, Defend the Walls | painted full cards (`assets/quest-*.webp`), used everywhere |
+| Scout the Sea, Mountain Watch, Light the Beacons, Guard the Archives, Mend the Gates, Rescue the Scouts, Feed the Forge, Renew the Oath | painted full cards (`assets/card/<id>.webp`) on the mission cards, and text-free paintings (`assets/art/<id>.webp`) in the board's live mission windows |
+
+Other paintings in the game (all `.webp`):
+
+| File | Where it is shown |
+|---|---|
+| `assets/feats/<feat id>.webp` (1:1) | the big centre card when a Feat is used, and each character sheet. Ids: `rally`, `requisition`, `scout`, `warcry`, `dispel`, `relief`, `bulwark` |
+| `assets/ui/victory.webp`, `assets/ui/defeat.webp` (16:9) | across the top of the end screen |
+| `assets/ui/traitor.webp` (2:3) | the Traitor reveal on the end screen, the "Traitor unmasked" centre card, and the secret Traitor's online role screen |
+| `assets/ui/muster.webp` (16:9) | across the top of the setup screen |
+| `assets/chapters/1.webp` to `5.webp` (7:3) | the campaign row on the setup screen, the chapter title card, and the "next chapter" note after a win |
+| `assets/social.jpg` (1200x630) | the link preview |
 
 ## Two ways to supply a painting
 
@@ -26,7 +38,7 @@ How a portrait painting is shown: on the mission card it fills the whole card be
 four painted cards. In the board's mission windows and the expedition view the camera pans slowly down the painting.
 A square painting is placed inside the gold frame instead.
 
-If a mission has an art-only painting (A), it is used; the full-card file (B) is only looked for when there is no art-only one.
+On the mission cards a full card (B) wins when both exist; the art-only painting (A) is used on cards only when there is no full card. The board's live mission windows always use the art-only painting (A), since a full card has text painted on it.
 Save the file as a **.jpg or .webp** with the exact name shown (the game looks for `.webp` first, then `.jpg`, so a JPG works the moment it is saved). Keep file names in lower case. To make new paintings smaller, run `tools\optimize-art.ps1` (see below). Aim for under about 200 KB each.
 
 If a file is missing, the generated scene is shown instead, so you can add paintings one at a time.

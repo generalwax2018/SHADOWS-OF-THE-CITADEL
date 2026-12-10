@@ -1027,4 +1027,63 @@ button.feat-act:not(:disabled):hover { background: #5c4520; box-shadow: 0 0 12px
 @media (min-width: 981px) {
   html.board-large .stage-wrap { max-width: none !important; flex: 1 1 0; }
   html.board-large .layout { justify-content: stretch; }
-}@media (min-width: 1600px) { .side { flex: 0 0 clamp(440px, 26vw, 520px); } }
+}
+@media (min-width: 1600px) { .side { flex: 0 0 clamp(440px, 26vw, 520px); } }
+
+/* ======================= painted moments: feats, end screens, the Traitor, campaign chapters ======================= */
+/* Feat and Traitor chronicle cards lead with a painting instead of the round icon. */
+.chron-art { flex: none; width: 13cqw; aspect-ratio: 1; border-radius: 1cqw; overflow: hidden; border: .3cqw solid #8a6f3a; box-shadow: 0 0 3cqw rgba(240,216,154,.35); background: #0c0907; }
+.chron-art img { width: 100%; height: 100%; object-fit: cover; display: block; animation: kenburns 6s ease-out both; }
+.chron.t-traitor .chron-art { border-color: #7a4cc0; box-shadow: 0 0 3.4cqw rgba(150,90,230,.5); }
+.chron.t-traitor .chron-art img { object-position: 50% 20%; }
+@media (max-width: 760px) { .chron-art { width: 18cqw; } }
+/* Campaign chapter title card: a wide painting with the title over it. */
+.chron.t-chapter { position: relative; display: block; padding: 0; overflow: hidden; width: 60cqw; aspect-ratio: 7 / 3; }
+.chron.t-chapter .chron-art { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; }
+.chron.t-chapter .chron-art img { animation-duration: 9s; }
+.chron.t-chapter .chron-body { position: absolute; left: 0; right: 0; bottom: 0; padding: 6cqw 3cqw 2cqw; text-align: center; background: linear-gradient(to top, rgba(8,6,5,.92), rgba(8,6,5,0)); }
+.chron.t-chapter .chron-body b { font-size: 4.2cqw; letter-spacing: .08em; }
+.chron.t-chapter .chron-body p { margin: .4cqw auto 0; font-size: 1.7cqw; letter-spacing: .3em; text-transform: uppercase; color: var(--gold-hi); }
+
+/* The Feat painting on each character sheet. */
+.poster-box.feat .feat-art { float: right; width: 92px; height: 92px; object-fit: cover; margin: 0 0 6px 10px; border-radius: 6px; border: 1px solid #8a6a32; box-shadow: 0 4px 12px rgba(0,0,0,.6); }
+.poster-box.feat::after { content: ''; display: block; clear: both; }
+.poster-box.feat.used .feat-art { filter: grayscale(.8); }
+/* The secret Traitor's role screen: the hooded painting with their own portrait set into the corner. */
+.poster-art.traitor-art img { object-position: 50% 30%; }
+.poster-art .poster-inset { position: absolute; z-index: 2; right: 10px; top: 10px; width: 30%; height: auto; aspect-ratio: 2 / 3; border-radius: 6px; border: 2px solid #d0584a; box-shadow: 0 4px 14px #000; animation: none; }
+
+/* Victory / Defeat: the painting across the top of the end screen. */
+.end-hero { position: relative; margin: -22px -22px 12px; aspect-ratio: 16 / 7; overflow: hidden; border-bottom: 2px solid var(--gold); background: #0c0907; }
+.end-hero img { width: 100%; height: 100%; object-fit: cover; display: block; animation: kenburns 14s ease-in-out infinite alternate; }
+.end-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(10,8,6,.95), rgba(10,8,6,0) 60%); }
+.end-hero h2, .end-hero span { position: absolute; z-index: 1; left: 0; right: 0; text-align: center; }
+.modal-card .end-hero h2 { bottom: 26px; margin: 0; font-size: 40px; letter-spacing: .12em; text-transform: uppercase; text-shadow: 0 2px 14px #000; }
+.end-hero span { bottom: 10px; font-size: 11px; letter-spacing: .32em; text-transform: uppercase; color: var(--gold); }
+.end-hero.lose { border-bottom-color: #a8443a; }
+.modal-card .end-hero.lose h2 { color: #ffcbbd; }
+.end-hero.lose span { color: #d98a78; }
+/* The Traitor reveal on the end screen. */
+.traitor-reveal { display: grid; grid-template-columns: 78px 56px 1fr; gap: 12px; align-items: center; margin: 12px 0; padding: 10px; border: 1px solid #5a3f86; border-radius: 8px; background: linear-gradient(100deg, #1d1428, #120e0b 70%); box-shadow: inset 0 0 22px rgba(130,80,210,.18); }
+.traitor-reveal img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; display: block; }
+.traitor-reveal .tr-shadow { border: 1px solid #7a4cc0; box-shadow: 0 0 14px rgba(150,90,230,.45); object-position: 50% 25%; }
+.traitor-reveal .tr-face { border: 2px solid #d0584a; }
+.traitor-reveal:not(.unmasked) .tr-face { filter: grayscale(.6) brightness(.8); }
+.traitor-reveal small { display: block; font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: #b79ae0; }
+.traitor-reveal b { display: block; font: 600 20px Georgia, serif; color: #f0e4c8; }
+.traitor-reveal span { font-size: 12.5px; color: var(--muted); }
+.traitor-reveal.unmasked span { color: #9fd08a; }
+.next-chapter { margin-top: 12px; border: 1px solid var(--edge); border-radius: 8px; overflow: hidden; }
+.next-chapter img { width: 100%; aspect-ratio: 7 / 3; object-fit: cover; display: block; }
+.next-chapter .record { margin: 0; padding: 8px 12px; }
+
+/* The setup screen and the campaign row. */
+.setup-hero { position: relative; margin: -22px -22px 12px; aspect-ratio: 16 / 6; overflow: hidden; border-bottom: 2px solid var(--gold); }
+.setup-hero img { width: 100%; height: 100%; object-fit: cover; object-position: 40% 35%; display: block; animation: kenburns 20s ease-in-out infinite alternate; }
+.setup-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(22,18,16,1), rgba(22,18,16,0) 55%); }
+.modal-card .setup-hero h2 { position: absolute; z-index: 1; left: 22px; right: 22px; bottom: 6px; margin: 0; text-shadow: 0 2px 10px #000; }
+.daily.camp-row { position: relative; overflow: hidden; min-height: 86px; background-color: var(--panel-2); background-size: cover; background-position: center; background-repeat: no-repeat; }
+.daily.camp-row > * { position: relative; }
+@media (prefers-reduced-motion: reduce) {
+  .chron-art img, .end-hero img, .setup-hero img { animation: none; }
+}
