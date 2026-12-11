@@ -23,6 +23,7 @@ Other paintings in the game (all `.webp`):
 | `assets/ui/muster.webp` (16:9) | across the top of the setup screen |
 | `assets/chapters/1.webp` to `5.webp` (7:3) | the campaign row on the setup screen, the chapter title card, and the "next chapter" note after a win |
 | `assets/social.jpg` (1200x630) | the link preview |
+| `assets/shadow/<type>.webp` (2:3, frame painted in) | that Shadow card's reveal at the start of a turn, and its thumbnail in the path of destruction. Types: `siege1`, `siege2`, `dread`, `wound`, `whisper`, `gate`, `calm`, `omen`, `famine`, `eclipse`, `hand`. A missing one falls back to `assets/cards/shadow.webp`. Done so far: `hand`, `siege1` |
 
 ## Two ways to supply a painting
 

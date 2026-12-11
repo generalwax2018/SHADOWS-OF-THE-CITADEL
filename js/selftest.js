@@ -282,9 +282,21 @@
       check('turn banner shown for the new turn', $('banner').classList.contains('show') && /turn/.test($('banner').textContent), $('banner').textContent);
       check('Shadow card reveal shown', $('shadowReveal').classList.contains('show') && $('shadowReveal').textContent.length > 5);
       const sc = $('shadowReveal').querySelector('.sr-card.art');
-      const su = sc && (/url\("?([^")]+shadow\.(?:webp|jpg)[^")]*)"?\)/.exec(getComputedStyle(sc).backgroundImage) || [])[1];
+      const su = sc && (/url\("?([^")]+shadow(?:\.|\/[a-z0-9]+\.)(?:webp|jpg)[^")]*)"?\)/.exec(getComputedStyle(sc).backgroundImage) || [])[1];
       const sOk = su ? await new Promise(r => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = su; }) : false;
       check('the Shadow card shows its painting (the image URL loads)', !!sc && sOk, su || 'no art class');
+    }
+    // Shadow cards with their own painting (assets/shadow/<type>) use it; the rest fall back to the generic card
+    {
+      await new Promise(r => setTimeout(r, 300));
+      const by = H.shadowArt.byType;
+      check('painted Shadow cards are found (Treachery, Siege Engine)', /shadow\/hand\.webp/.test(by.hand || '') && /shadow\/siege1\.webp/.test(by.siege1 || ''), Object.keys(by).join(','));
+      const g = H.game, saved = g.trail;
+      g.trail = [{ r: 1, type: 'hand' }, { r: 2, type: 'calm' }];
+      H.renderTrail(g);
+      const chips = [...$('trail').querySelectorAll('.tchip')];
+      check('the path of destruction shows a thumbnail only for painted Shadow cards', !!chips[0].querySelector('img.tchip-art') && !chips[1].querySelector('img.tchip-art'));
+      g.trail = saved; H.renderTrail(g);
     }
     check('log shows entries', $('log').children.length > 3);
 

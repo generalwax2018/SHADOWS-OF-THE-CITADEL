@@ -576,6 +576,12 @@ label.check { display: flex; gap: 8px; align-items: center; margin: 12px 0 0; fo
 .sr-card.art { background-color: #0c0612; background-size: cover; background-position: center; border-color: #7a4aa8; box-shadow: 0 1cqw 3cqw #000, 0 0 3cqw rgba(140,80,220,.45); }
 .sr-card.art small { color: #c9a0f0; }
 .sr-card.art b { text-shadow: 0 0 1.4cqw #000; }
+/* a Shadow card's own painting (assets/shadow/<type>): the whole 2:3 card with its painted frame, words in the lower third */
+.sr-card.painted { width: 20cqw; aspect-ratio: 2 / 3; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 0 2.2cqw 3cqw; border: 0; border-radius: 1.2cqw; background-size: 100% 100%; box-shadow: 0 1.2cqw 3.4cqw #000, 0 0 3.4cqw rgba(140,80,220,.5); }
+.sr-card.painted span { text-shadow: 0 0 .8cqw #000; }
+/* the path of destruction: a small round thumbnail of each painted Shadow card */
+.tchip-art { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; object-position: 50% 40%; border: 1px solid rgba(201,160,240,.6); margin: -2px 0; flex: none; }
 
 /* ======================= the chronicle: a big centered card for major events ======================= */
 .chronicle { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); z-index: 9; pointer-events: none; width: 66%; display: flex; justify-content: center; }

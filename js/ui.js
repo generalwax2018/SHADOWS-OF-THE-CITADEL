@@ -143,8 +143,9 @@
     show.forEach((t, k) => {
       const info = trailName(t.type) || [t.type, ''];
       const fresh = offset + k >= known;
-      const chip = el('span', `tchip ${TRAIL_TONE[t.type] || 'warn'}${fresh ? ' fresh' : ''}${offset + k === list.length - 1 ? ' last' : ''}`,
-        `<i>${t.r}</i><b>${esc(info[0])}</b>`);
+      const thumb = shadowArt.byType[t.type];
+      const chip = el('span', `tchip ${TRAIL_TONE[t.type] || 'warn'}${fresh ? ' fresh' : ''}${offset + k === list.length - 1 ? ' last' : ''}${thumb ? ' has-art' : ''}`,
+        `<i>${t.r}</i>${thumb ? `<img class="tchip-art" src="${thumb}" alt="">` : ''}<b>${esc(info[0])}</b>`);
       chip.setAttribute('role', 'listitem');
       chip.title = `Round ${t.r}: ${info[0]}${info[1] ? ' - ' + info[1] : ''}`;
       box.appendChild(chip);
@@ -238,9 +239,12 @@
     const info = SHADOW_INFO[type];
     if (!info) return;
     const box = $('shadowReveal');
-    const artStyle = shadowArt.url
-      ? ` style="background-image:linear-gradient(rgba(8,4,14,.12),rgba(8,4,14,.55) 62%,rgba(8,4,14,.8)),url('${shadowArt.url}')"` : '';
-    box.innerHTML = `<div class="sr-card${shadowArt.url ? ' art' : ''}"${artStyle}><small>Shadow</small><b>${esc(info[0])}</b><span>${esc(info[1])}</span></div>`;
+    const own = shadowArt.byType[type], url = own || shadowArt.url;
+    // its own painting has the frame painted in: show the whole card, with the words over its darker lower third
+    const artStyle = own
+      ? ` style="background-image:linear-gradient(rgba(8,4,14,0) 45%,rgba(8,4,14,.7) 68%,rgba(8,4,14,.92) 90%),url('${own}')"`
+      : url ? ` style="background-image:linear-gradient(rgba(8,4,14,.12),rgba(8,4,14,.55) 62%,rgba(8,4,14,.8)),url('${url}')"` : '';
+    box.innerHTML = `<div class="sr-card${url ? ' art' : ''}${own ? ' painted' : ''}"${artStyle}><small>Shadow</small><b>${esc(info[0])}</b><span>${esc(info[1])}</span></div>`;
     box.className = 'shadow-reveal show';
     clearTimeout(showShadow.t);
     showShadow.t = setTimeout(() => { box.className = 'shadow-reveal'; }, 2300);
@@ -2143,7 +2147,7 @@
     const v = (handVariants[card.suit] || []).filter(Boolean);
     return v.length ? v[card.id % v.length] : handArt[card.suit];
   }
-  const shadowArt = { url: '' };
+  const shadowArt = { url: '', byType: {} };
   if (Missions && Missions.resolveImage) {
     ['blade', 'shield', 'scroll', 'boot'].forEach(suit => {
       Missions.resolveImage('assets/cards/' + suit).then(f => { if (f) { handArt[suit] = f.url; if (game) render(); } });
@@ -2155,6 +2159,13 @@
       }));
     });
     Missions.resolveImage('assets/cards/shadow').then(f => { if (f) shadowArt.url = f.url; });
+    // a painting per Shadow card: assets/shadow/<type>.webp (or .jpg), frame painted in. A missing one falls back to the
+    // generic Shadow card above, so paintings can be added one at a time.
+    Object.keys(SHADOW_INFO).forEach(type => Missions.resolveImage('assets/shadow/' + type).then(f => {
+      if (!f) return;
+      shadowArt.byType[type] = f.url;
+      if (game) renderTrail(game);
+    }));
   }
 
   // ---------- boot ----------
@@ -2262,7 +2273,7 @@
   }
 
   // test hook
-  window.__citadel = { get game() { return game; }, render, startFrom, mw, openExpedition, closeExpedition, renderTrail, startTour, endTour, tour, startDaily, reportError, daily: { dayKey, dailySeed, readDaily, dailyStreak }, handArt, describeEvent, chronicle, clearChronicle, chron: ui.chron, settings: SET, handVariants, cardFace, undo, startPractice, startCampaign, readCampaign, readAch, checkAchievements, openAchievements };
+  window.__citadel = { get game() { return game; }, render, startFrom, mw, openExpedition, closeExpedition, renderTrail, startTour, endTour, tour, startDaily, reportError, daily: { dayKey, dailySeed, readDaily, dailyStreak }, handArt, shadowArt, describeEvent, chronicle, clearChronicle, chron: ui.chron, settings: SET, handVariants, cardFace, undo, startPractice, startCampaign, readCampaign, readAch, checkAchievements, openAchievements };
   if (/selftest/.test(location.hash)) {
     const t = document.createElement('script');
     t.src = 'js/selftest.js';
