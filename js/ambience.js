@@ -61,6 +61,7 @@
     if (window.ResizeObserver) new ResizeObserver(resize).observe(stage); else window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
     resize();
+    rig.ready.then(()=>{ if(A.reduced) restingEngines(); });
     start();
   }
 
@@ -79,6 +80,7 @@
     A.fire.height = Math.round(A.h * .4 * dpr);
     A.flames.setTransform(A.fire.width / 410, 0, 0, A.fire.height / 400, 0, 0);
     paintWalls(0);
+    if(A.reduced || A.phase==='fallen') restingEngines();
   }
 
   // where the lit siege dots are, in stage pixels (cached for a moment, they only move on resize)
@@ -189,25 +191,38 @@
   // One clock per occupied position. Rendering a turn never restarts a flight.
   // Times advance only while the board is animating, so returning to a tab
   // cannot release a backlog of shots.
+  const rig = window.CitadelTrebuchets;
   A.engines = [];
+  const ruins = new Map();
+  function restingEngines() {
+    A.volley.clearRect(0,0,550,350);
+    if (A.phase==='dawn') return;
+    for(const i of rig.order) if(i<A.siege) rig.draw(A.volley,i,-.85,true);
+  }
   function syncEngines() {
     const count = A.reduced || A.phase === 'fallen' || A.phase === 'dawn' ? 0 : A.siege;
+    if (A.reduced || A.phase==='dawn' || A.phase==='fallen') ruins.clear();
+    else for(let i=count;i<A.engines.length;i++) {
+      if(A.engines[i].age > -1.15) ruins.set(i,0);
+    }
     if (A.engines.length > count) {
       A.engines.length = count;
       A.volley.clearRect(0,0,550,350);
     }
-    let delay = .12;
+    if(A.reduced || A.phase==='fallen' || A.phase==='dawn') { restingEngines(); return; }
+    let delay = 1.65;
     while (A.engines.length < count) {
+      ruins.delete(A.engines.length);
       A.engines.push({ age:-delay, round:0 });
       delay += .49;
     }
   }
 
-  // The launch points come from the live markers. Targets are towers and
+  // Launch at the exact sling position at t=0. Targets are towers and
   // ramparts in the same 1180 × 664 coordinates as the board artwork.
   const towers = [[227,101],[310,119],[182,118],[277,78],[206,133],[330,127],[249,86]];
-  function bombard(dots, dt) {
-    if (!A.engines.length) return;
+  function bombard(dt) {
+    if (!A.engines.length && !ruins.size) return;
     const c = A.volley;
     c.clearRect(0,0,550,350);
     c.save();
@@ -221,19 +236,43 @@
       c.globalAlpha=alpha; c.fillStyle=color;
       c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill();
     }
-    A.engines.forEach((gun,i)=>{
-      if (!dots[i]) return;
-      gun.age+=dt;
-      if (gun.age<0) return;
-      // Allow the crew to reload. Vary the cadence slightly across the line.
-      if (gun.age >= 6.4+(i*7%11)*.17) {
-        gun.age=0; gun.round++;
+    // Draw rear pieces first, then all airborne shots over the machines.
+    for(const i of rig.order) {
+      const gun=A.engines[i];
+      if(!gun) {
+        if(!ruins.has(i)) continue;
+        const age=ruins.get(i)+dt;
+        if(age>=2.4) { ruins.delete(i); continue; }
+        ruins.set(i,age);
+        const {cx,cy,w}=rig.pose(i,-.85);
+        c.save();
+        c.globalCompositeOperation='source-over';
+        c.translate(cx,cy+w*.75);
+        c.rotate(.31*Math.min(1,age*3));
+        c.scale(1,Math.max(.16,1-age*3));
+        c.translate(-cx,-cy-w*.75);
+        rig.draw(c,i,-.85,true);
+        c.restore();
+        for(let j=0;j<10;j++) spark(cx+Math.sin(j*8)*age*15,cy+w*.68-age*(j+8),2+age*3,.14*(1-age/2.4),'#706358');
+        glow(cx,cy+w*.66,w*.48,Math.exp(-age*4));
+        continue;
       }
+      gun.age+=dt;
+      if(gun.age>4.75+(i*7%11)*.17) { gun.age=-1.65; gun.round++; }
+      const t=gun.age;
+      const s=rig.draw(c,i,gun.round && t< -1 ? -1 : t);
+      if(t<0 && t>-.98) {
+        const heat=Math.min(1,(t+.98)*2.1);
+        glow(s.x,s.y,16+Math.sin(t*40)*2,.89*heat);
+        spark(s.x,s.y,3.5,heat,'#ffbe53');
+      }
+    }
+    A.engines.forEach((gun,i)=>{
       const flight=1.22+(i%4)*.085;
-      if (gun.age>flight+.86) return;
-      const x0=dots[i].x*1180/A.w, y0=dots[i].y*664/A.h;
+      if(gun.age<0 || gun.age>flight+.86) return;
+      const {x:x0,y:y0}=rig.pose(i,0);
       const [x1,y1]=towers[(i*3+gun.round*2)%towers.length];
-      const rise=75+(i%3)*10;
+      const rise=Math.min(72+(i%3)*9,Math.min(y0,y1)-14);
       const x=p=>x0+(x1-x0)*p;
       const y=p=>y0+(y1-y0)*p-4*rise*p*(1-p);
       if (gun.age<.3) glow(x0,y0-6,31,1-gun.age/.3);
@@ -278,7 +317,7 @@
     march(ctx,t/1000);
     // emit: more engines and a storm mean more sparks
     const dots = litDots();
-    bombard(dots,dt);
+    bombard(dt);
     const rate = A.phase === 'dawn' ? 0 : dots.length * (A.storm ? 1.6 : 1) * .55;       // sparks per second overall
     A.acc += rate * dt;
     while (A.acc >= 1 && dots.length) {

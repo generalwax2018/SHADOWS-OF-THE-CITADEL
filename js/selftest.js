@@ -665,6 +665,9 @@
       A.setReduced(false);
       A.update({ siege: 10, black: 0, storm: 2 });
       check('each active engine has a staggered launch', A._state.engines.length===10 && A._state.engines[9].age < A._state.engines[8].age);
+      const rig=window.CitadelTrebuchets;
+      check('each engine has a launch point inside the battlefield', rig.order.length===C.SIEGE_MAX &&
+        rig.order.every(i=>{const p=rig.pose(i,0); return p.y<p.cy && p.x>0 && p.x<525;}));
       const firstEngine=A._state.engines[0];
       check('high siege puts the board in danger', st.classList.contains('in-danger') && st.dataset.storm === '2');
       A.update({ siege: 1, black: 0, storm: 0 });

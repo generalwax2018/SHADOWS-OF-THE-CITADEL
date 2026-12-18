@@ -97,11 +97,11 @@
   // Reference grid [centre X, centre Y, width, height] in 1180 × 664.
   // Use one column for the cards and the compact board's click targets.
   const mounts = Array.from({length:C.SLOTS}, (_,i)=>[605,155+71*i,160,63]);
-  // Nine inset rings follow the curve. The last three markers sit on engines.
+  // Nine inset rings follow the curve. The reserve line is on open ground, clear of the throwing arms.
   const batteries = [[506,180,24,15],[501,200,26,16],[482,217,28,17],
                      [475,238,30,18],[437,267,33,21],[387,288,34,21],
                      [347,306,35,22],[311,321,36,22],[244,297,36,22],
-                     [282,270,33,22],[336,241,31,21],[383,211,29,20]];
+                     [380,329,35,21],[427,307,33,21],[467,281,31,20]];
   function positions(node, [x,y,width,height]) {
     node.style.setProperty('--x',x/11.8+'%');
     node.style.setProperty('--y',y/6.64+'%');

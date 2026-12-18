@@ -82,7 +82,7 @@ body.missions-on-board #missions .mslot,#slots .slot { position:absolute; margin
 }
 .quest-rail::before {
   content:''; position:absolute; right:100%; width:36%; bottom:-3%; height:74%;
-  background:url('../assets/board.webp') 37.5% 61.3% / 2049% 407% no-repeat;
+  background:url('../assets/board-clean.jpeg') 37.5% 61.3% / 2049% 407% no-repeat;
   filter:brightness(.65);
   mask-image:linear-gradient(to right,transparent,#000 24%),linear-gradient(transparent,#000 16%,#000 96%,transparent);
   mask-composite:intersect;
