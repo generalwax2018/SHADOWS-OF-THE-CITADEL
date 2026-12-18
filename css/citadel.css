@@ -30,10 +30,10 @@ html:not(.flat-table,.reduce-motion) .stage .board-img { transform:none; }
 .fitted .seat .steel { display:none; }
 .fitted .seat:is(.white,.black) .relic {
   position:absolute; inset:-5% 0 auto 50%; width:93%; height:85%; margin-left:-46.5%;
-  background:url('../assets/silver.png') center/100% 100% no-repeat;
+  background:url('../assets/silver.webp') center/100% 100% no-repeat;
   clip-path:polygon(47.5% 3.65%,52.8% 3.65%,53.6% 4.35%,57.5% 4.94%,61% 5.75%,62.9% 6.8%,63.2% 7.8%,62.6% 8.75%,60.4% 9.7%,56% 10.8%,56% 12%,56.8% 16%,57.7% 18.6%,58.6% 19.3%,58% 20.6%,58.7% 26.45%,58.4% 27.32%,66% 27.5%,75% 27.85%,83% 28.4%,90.4% 29.35%,89.2% 30.1%,86.1% 31.28%,82% 30.58%,77% 29.95%,72% 29.56%,66% 29.27%,61.35% 29.28%,60.7% 46%,59% 68%,57.5% 84%,56.55% 89.4%,55.3% 91.65%,53.7% 93.6%,52% 95.15%,50% 96.42%,48% 95.15%,46.3% 93.6%,44.7% 91.65%,43.45% 89.4%,42.5% 84%,41% 68%,39.3% 46%,38.65% 29.28%,34% 29.27%,28% 29.56%,23% 29.95%,18% 30.58%,13.9% 31.28%,10.8% 30.1%,9.6% 29.35%,17% 28.4%,25% 27.85%,34% 27.5%,41.6% 27.32%,41.3% 26.45%,42% 20.6%,41.4% 19.3%,42.3% 18.6%,43.2% 16%,44% 12%,44% 10.8%,39.6% 9.7%,37.4% 8.75%,36.8% 7.8%,37.1% 6.8%,39% 5.75%,42.5% 4.94%,46.4% 4.35%);
 }
-.fitted .seat.black .relic { background-image:url('../assets/black.png'); filter:brightness(.94) contrast(1.12); }
+.fitted .seat.black .relic { background-image:url('../assets/black.webp'); filter:brightness(.94) contrast(1.12); }
 .fitted .seat.white .relic { filter:brightness(1.17) contrast(1.17); }
 .fitted .seat .relic::after { content:''; position:absolute; inset:0; background:linear-gradient(114deg,transparent 37%,#fff3d970 45%,transparent 52%); background-size:180% 180%; background-position:calc(50% + var(--east,0)*40%) center; transition:background-position .24s; mix-blend-mode:overlay; }
 .fitted :is(#wheel,.study-seats) .seat:is(.white,.black) { filter:drop-shadow(.14cqw .36cqw .24cqw #000); }
@@ -82,7 +82,7 @@ body.missions-on-board #missions .mslot,#slots .slot { position:absolute; margin
 }
 .quest-rail::before {
   content:''; position:absolute; right:100%; width:36%; bottom:-3%; height:74%;
-  background:url('../assets/board-clean.jpeg') 37.5% 61.3% / 2049% 407% no-repeat;
+  background:url('../assets/board-clean.webp') 37.5% 61.3% / 2049% 407% no-repeat;
   filter:brightness(.65);
   mask-image:linear-gradient(to right,transparent,#000 24%),linear-gradient(transparent,#000 16%,#000 96%,transparent);
   mask-composite:intersect;
@@ -271,7 +271,7 @@ body.missions-on-board #boardMissions #missions .mc.selected::after { box-shadow
 }
 .walnut {
   position:relative; aspect-ratio:1692/2076; container-type:inline-size;
-  background:url('../assets/sword-wheel.png') center/105.91% 107.9% no-repeat;
+  background:url('../assets/sword-wheel.webp') center/105.91% 107.9% no-repeat;
   box-shadow:0 12px 36px #000; color:#f7dfb7; text-shadow:0 1px 3px #090402;
 }
 #modalCard .walnut h2 {
@@ -318,9 +318,12 @@ html:not(.reduce-motion,.flat-table) .walnut .seat .relic { animation:seat-relic
 .walnut::before,.walnut::after {
   content:''; position:absolute; top:73.1%; left:14.2%; transform:translate(-50%,-50%);
   width:6.65%; aspect-ratio:1; border-radius:50%;
-  background:url('../assets/sword-wheel.png') 13.93% 16.64% / 1593% 1991%;
+  background:url('../assets/sword-wheel.webp') 13.93% 16.64% / 1593% 1991%;
   box-shadow:0 0 2cqw #d4e9ff66;
 }
 .walnut::after { left:85.75%; background-position:86.02% 16.64%; box-shadow:0 0 2cqw #ff962988; }
 .walnut [data-score^="7-"] .wheel-tally { box-shadow:0 0 5cqw #def4ff; }
 .walnut [data-score$="-6"] .wheel-tally { box-shadow:0 0 5cqw #fc631d; }
+
+/* Release 20261218r: defenders at the Citadel stand in a row just below its name plate. */
+#stage #tokens-citadel, #stage .citadel-spot #tokens-citadel { left:0; right:0; top:100%; bottom:auto; margin-top:.3cqw; display:flex; flex-wrap:wrap; justify-content:center; gap:.38cqw; }

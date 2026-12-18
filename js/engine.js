@@ -89,9 +89,9 @@
   // cards) before each deadline. These multipliers on needScale keep 3 to 7 defenders comparably difficult.
   // They are fitted per difficulty by bot simulation (tests.html prints the resulting win rates).
   const SIZE_NEED = {
-    easy:   { 3: 0.51, 4: 0.49, 5: 0.76, 6: 1.18, 7: 1.54 },    // bot wins about 88%
-    normal: { 3: 0.63, 4: 0.77, 5: 1.01, 6: 1.21, 7: 1.37 },    // about 45%
-    hard:   { 3: 0.65, 4: 0.86, 5: 1.05, 6: 1.21, 7: 1.37 }     // about 20%
+    easy:   { 3: 0.76, 4: 0.99, 5: 1.30, 6: 1.56, 7: 1.75 },    // bot wins about 88%
+    normal: { 3: 0.65, 4: 0.84, 5: 1.07, 6: 1.26, 7: 1.43 },    // about 45%
+    hard:   { 3: 0.66, 4: 0.87, 5: 1.07, 6: 1.25, 7: 1.41 }     // about 20%
   };
 
   // ---------- randomness ----------

@@ -354,11 +354,11 @@ about 88% on Easy, 45% on Normal and 20% on Hard. Measured over 1,500 games each
 
 | Defenders | Easy | Normal | Hard |
 |---|---|---|---|
-| 3 | 87% | 46% | 19% |
-| 4 | 90% | 42% | 19% |
-| 5 | 87% | 45% | 20% |
-| 6 | 88% | 43% | 21% |
-| 7 | 88% | 43% | 19% |
+| 3 | 88% | 45% | 21% |
+| 4 | 89% | 44% | 21% |
+| 5 | 89% | 47% | 21% |
+| 6 | 88% | 46% | 20% |
+| 7 | 89% | 44% | 19% |
 
 (`tests.html` prints a smaller 150-game sample, so expect a few points of noise there.) Mission costs use random
 rounding, so the average cost changes smoothly as you tune. The bot is a simple greedy player: it never passes cards

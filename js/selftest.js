@@ -720,6 +720,14 @@
       check('the error bar can be dismissed', !document.querySelector('.crash'));
       window.__citadelErrors.pop();           // that error was deliberate
     }
+    {
+      // One release stamp for every stylesheet and script, so a browser never mixes old and new files.
+      const stamps = new Set(Array.from(document.querySelectorAll('link[rel=stylesheet][href*="?v="],script[src*="?v="]'))
+        .map(el => (el.getAttribute('href') || el.getAttribute('src')).split('?v=')[1]));
+      check('every stylesheet and script carries the same release stamp', stamps.size === 1, Array.from(stamps).join(', '));
+      const sticky = document.querySelector('#watchKeeper img');
+      check('the pinned defender badge keeps a small portrait', !sticky || sticky.getBoundingClientRect().width <= 40, sticky && sticky.getBoundingClientRect().width);
+    }
     check('no script errors', errors.length === 0 && window.__citadelErrors.length === 0, errors.concat(window.__citadelErrors).join(' | '));
 
     const bad = results.filter(r => !r.ok);

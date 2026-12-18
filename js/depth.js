@@ -12,7 +12,7 @@ window.CitadelDepth = (() => {
   let fitted=false;
   Promise.all(['silver','black'].map(name=>{
     const image=new Image();
-    image.src='assets/'+name+'.png';
+    image.src='assets/'+name+'.webp';
     return image.decode();
   })).then(()=>{
     fitted=true;
@@ -142,7 +142,7 @@ window.CitadelDepth = (() => {
   }
 
   const panelArt=new Image();
-  panelArt.src='assets/sword-wheel.png';
+  panelArt.src='assets/sword-wheel.webp';
 
   function fillPanel(box) {
     const count=color=>state.seats.filter(s=>s===color).length;

@@ -427,7 +427,7 @@
   function renderPanels() {
     const s = game, p = s.party[s.active], d = C.defenderDef(p.id);
 
-    keeper.innerHTML=`<div><img src="assets/${d.img}.webp" alt="">${esc(d.name)}<small>Health ${p.hp}/${p.maxHp}</small></div>`;
+    keeper.innerHTML=`<div><img src="assets/${d.img}.webp" alt="" width="27" height="32">${esc(d.name)}<small>Health ${p.hp}/${p.maxHp}</small></div>`;
     pinDefender();
     // active defender
     const peek = C.nextShadowPeek(s);
