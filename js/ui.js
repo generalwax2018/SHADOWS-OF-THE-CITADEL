@@ -225,15 +225,13 @@
   }
 
   function showShadow(type) {
+    const event = game.trail?.findLast(t=>t.turn===game.turn && (t.type===type || t.type==='dispelled'));
+    if (event?.type==='dispelled') type='dispelled';
     const info = SHADOW_INFO[type];
     if (!info) return;
     const box = $('shadowReveal');
-    const own = shadowArt.byType[type], url = own || shadowArt.url;
-    // its own painting has the frame painted in: show the whole card, with the words over its darker lower third
-    const artStyle = own
-      ? ` style="background-image:linear-gradient(rgba(8,4,14,0) 45%,rgba(8,4,14,.7) 68%,rgba(8,4,14,.92) 90%),url('${own}')"`
-      : url ? ` style="background-image:linear-gradient(rgba(8,4,14,.12),rgba(8,4,14,.55) 62%,rgba(8,4,14,.8)),url('${url}')"` : '';
-    box.innerHTML = `<div class="sr-card${url ? ' art' : ''}${own ? ' painted' : ''}"${artStyle}><small>Shadow</small><b>${esc(info[0])}</b><span>${esc(info[1])}</span></div>`;
+    const url = historyPath.picture({type});
+    box.innerHTML = `<div class="drawn"><img src="${url}" alt=""><span><b>${esc(info[0])}</b> · ${esc(event?.effect || info[1])}</span></div>`;
     box.className = 'shadow-reveal show';
     clearTimeout(showShadow.t);
     showShadow.t = setTimeout(() => { box.className = 'shadow-reveal'; }, 2300);
@@ -262,15 +260,15 @@
       showBanner(online ? (mineNow ? 'Your turn' : `${playerLabel(cur.active)}'s turn`) : `${C.defenderDef(p.id).name}'s turn`, online && mineNow);
       Snd.play('turn');
       if (cur.shadow) {
-        const deckR = $('shadowDeck').getBoundingClientRect(), stR = $('stage').getBoundingClientRect();
-        const w = stR.width * .16, h = w * 1.4;
-        const dest = { left: stR.right - stR.width * .025 - w, top: stR.top + stR.height * .14, width: w, height: h };
-        const flown = !reduced && !ui.fast;
-        if (flown) { Snd.play('draw'); fly(deckR, dest, 520, 120, 'shadow-back', () => { showShadow(cur.shadow); Snd.play('shadow'); }); }
-        else { showShadow(cur.shadow); setTimeout(() => Snd.play('shadow'), 250); }
+        showShadow(cur.shadow);
+        Snd.play('shadow');
       }
     }
 
+    if (cur.kept[viewer] && !prev.kept[viewer] && !cur.over) {
+      chronicle({type:'oath',tone:'win',title:'Oath kept',text:C.oath(s,viewer).title,img:'assets/'+C.defenderDef(s.party[viewer].id).img+'.webp'});
+    }
+    if (!cur.over && stakes(prev)!==stakes(cur) && stakes(cur)) sfx('vigil');
     // outcomes, most dramatic first
     if (cur.over && !prev.over) { sfx(cur.win ? 'win' : 'lose'); }
     if (cur.black > prev.black) { sfx('black'); retrigger($('stage'), 'shake', 500); }
@@ -325,6 +323,18 @@
     if (!game) return;
     warmArt();
     const s = game;
+    const focus = ui.selectedSlot;
+    if (ui.prev && (ui.prev.turn !== s.turn ||
+        (focus != null && ui.prev.quests[focus]?.id !== s.quests[focus]?.id))) {
+      ui.selectedSlot = s.party[s.active].loc >= 0 ? s.party[s.active].loc : null;
+      ui.picked = [];
+      flash('');
+      clearDispatch();
+    }
+    if (ui.prev && ui.prev.turn===s.turn && game.log.length>ui.shownLog) {
+      $('shadowReveal').classList.remove('show');
+      $('banner').classList.remove('show');
+    }
     const before = ui.prev && !reduced && !ui.fast ? captureTokens() : null;
     const prevHand = ui.prev ? ui.prev.hand : [];
     const prevHandKey = ui.prev ? ui.prev.active + ':' + ui.prev.turn : null;
@@ -350,6 +360,7 @@
     renderSiege(s);
     renderPanels();
     renderLog();
+    renderWatch(s, cur);
     const phase = window.CitadelTable.update(s, cur, ui.prev, reduced || ui.fast);
     setWeather(phase, cur.weather);
     updateNetChip();
@@ -769,6 +780,7 @@
   }
 
   function toggleCard(id) {
+    flash('');
     const i = ui.picked.indexOf(id);
     if (i >= 0) ui.picked.splice(i, 1);
     else if (ui.picked.length < pickLimit()) ui.picked.push(id);
@@ -803,6 +815,7 @@
     // contribute
     const gain = q ? C.contributeValue(s, s.active, ui.picked) : 0;
     const pw = q ? C.suitPowers(s, s.active, ui.picked).map(su => C.POWERS[su].name) : [];
+    if (pw.length && q.mod === 'blessed') pw.push('Blessed');
     btn(q ? `Play ${ui.picked.length} card${ui.picked.length === 1 ? '' : 's'} (+${gain})${pw.length ? ' + ' + pw.join(' + ') : ''}` : 'Play cards (go to a quest)',
       () => act(() => { const r = perform('contribute', ui.picked.slice()); ui.picked = []; return r; }),
       { cls: 'primary', disabled: !q || ui.picked.length === 0, title: 'Matching suit counts double. Two cards of one suit also trigger that suit\'s power.' });
@@ -959,10 +972,24 @@
     if (!game || game.over || !mine()) return;
     const h = C.suggest(game);
     if (!h) return;
+    ui.picked = [];
     if (h.type === 'play' || h.type === 'tend' || h.type === 'sortie') ui.picked = h.cards.slice();
     if (h.type === 'move') ui.selectedSlot = h.dest;
+    if (h.type === 'feat' && h.arg >= 0) ui.selectedSlot = h.arg;
+    if (h.type === 'play') ui.selectedSlot = game.party[game.active].loc;
     render();
     flash('Hint: ' + h.text, true);
+    const label = {move:'Move to',play:'Play ',pressOn:'Press on',draw:'Gather',feat:'Feat:',
+      sortie:'Sortie',tend:'Tend',end:'End turn',rest:'Rest',accuse:'Accuse'}[h.type];
+    const action = [...$('actions').children].find(b => b.textContent.startsWith(label));
+    action?.classList.add('advised');
+    const side = document.querySelector('.side');
+    const bottom = $('actions').getBoundingClientRect().bottom;
+    side.scrollTop += Math.max(0, bottom - side.getBoundingClientRect().bottom + 10);
+    const messageTop = $('msg').getBoundingClientRect().top;
+    if (messageTop < side.getBoundingClientRect().top) side.scrollTop -= side.getBoundingClientRect().top-messageTop+6;
+    if ($('msg').getBoundingClientRect().top < 0 || $('actions').getBoundingClientRect().bottom > innerHeight)
+      $('msg').scrollIntoView({block:'center'});
   }
 
   function openGive() {
@@ -1010,17 +1037,25 @@
   function renderLog() {
     const box = $('log');
     if (ui.shownLog > game.log.length) { box.innerHTML = ''; ui.shownLog = 0; }
+    const notices = [];
     for (let i = ui.shownLog; i < game.log.length; i++) {
       const e = game.log[i];
       box.appendChild(el('div', e.cls, esc(e.text)));
-      // major events get the big centered card (not on the first render of a game, so a loaded game does not replay its history)
-      if ((e.cls === 'win' || e.cls === 'lose') && ui.prev && !ui.preview) { const d = describeEvent(e); if (d) chronicle(d); }
+      // major events get the dispatch (not on the first render of a game, so a loaded game does not replay its history)
+      if ((e.cls === 'win' || e.cls === 'lose') && ui.prev && !ui.preview) { const d = describeEvent(e); if (d) notices.push(d); }
+    }
+    if (notices.length) {
+      const failures = notices.filter(d => d.type === 'failed');
+      clearChronicle();
+      if (failures.length > 1) chronicle({ ...failures[0], title:failures.length+' quests lost',
+        text:failures.length+' black swords seated. Open the watch report for details.' });
+      else chronicle(notices.sort((a,b)=>(CHRON_PRIORITY[b.type]||1)-(CHRON_PRIORITY[a.type]||1))[0]);
     }
     ui.shownLog = game.log.length;
     box.scrollTop = box.scrollHeight;
   }
 
-  // ---------- the chronicle: a large centered card for major events ----------
+  // ---------- the chronicle: a dispatch for major events ----------
   // The log panel still records everything for later review; this card makes sure everyone sees what just happened.
   const CI = {
     siege:    '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 21V8h2.500V5H9v3h2V5h2v3h2V5h2.500v3H20v13zM10 21v-5a2 2 0 014 0v5z" fill-rule="evenodd"/></svg>',
@@ -1130,6 +1165,7 @@
   }
 
   function flash(text, good) {
+    $('actions').querySelector('.advised')?.classList.remove('advised');
     const m = $('msg');
     m.textContent = text || '';
     m.className = 'msg' + (good ? ' ok' : '');
@@ -1203,6 +1239,7 @@
 
   function onSlot(slot) {
     if (!game.quests[slot]) return;
+    flash('');
     ui.selectedSlot = slot;
     render();
     openQuest(slot);
@@ -1259,6 +1296,8 @@
     if (s.recorded) return;
     s.recorded = true;
     const st = readStats();
+    const kept = s.party.filter((_,i)=>(!online || online.seat===i) && C.oath(s,i)?.done);
+    st.oaths = (st.oaths||0) + kept.length;
     const d = st.byDiff[s.difficulty] || { played: 0, won: 0 };
     st.played++; d.played++;
     if (s.over.win) { st.won++; d.won++; st.streak++; st.best = Math.max(st.best, st.streak); } else st.streak = 0;
@@ -1269,7 +1308,7 @@
     const st = readStats();
     if (!st.played) return '';
     const parts = ['easy', 'normal', 'hard'].filter(k => st.byDiff[k]).map(k => `${k} ${st.byDiff[k].won}/${st.byDiff[k].played}`);
-    return `<p class="record">Record: <b>${st.won}</b> won of ${st.played} (${parts.join(', ')}). Best streak ${st.best}.</p>`;
+    return `<p class="record">Record: <b>${st.won}</b> won of ${st.played} (${parts.join(', ')}). Best streak ${st.best}.${st.oaths?' Oaths kept · '+st.oaths:''}</p>`;
   }
 
   function shareUrl(s) {
@@ -1427,6 +1466,72 @@
     playReplay.t = setInterval(add, 170);
   }
 
+  function clearDispatch() {
+    clearChronicle();
+    clearTimeout(showBanner.t);
+    clearTimeout(showShadow.t);
+    $('banner').className='banner';
+    $('shadowReveal').className='shadow-reveal';
+  }
+
+  function stakes(c) {
+    if (c.over) return '';
+    return c.siege>=11 || c.black>=5 ? 'Last stand' : c.white>=6 ? (c.revealed?'One sword to win':'Betrayal risk') : '';
+  }
+  function roundLine(r) {
+    return 'Round '+r.round+' · '+r.gained+' white · '+r.lost+' black · Siege '+(r.engines>0?'+':'')+r.engines+
+      ' · '+r.attacks+' sabotage'+(r.attacks===1?'':'s');
+  }
+  function historyBook(s) {
+    const entries = (s.rounds || []).map(r=>({ turn:r.turn,
+      html:'<p><b>'+esc(roundLine(r))+'</b>'+(r.failures.length?'<br>Lost · '+r.failures.map(id=>esc(C.questDef(id).name)).join(', '):'')+'</p>' }));
+    if (s.over) {
+      for (const t of s.trail||[]) {
+        if (['complete','sortie','wave','warcry','sabotage','gate'].includes(t.type))
+          entries.push({turn:t.turn,html:'<p>Turn '+t.turn+' · '+esc(t.detail)+'</p>'});
+      }
+      for (const m of s.missed||[]) entries.push({turn:m.turn,html:'<p><b>Turn '+m.turn+
+        ' · Opportunity</b><br>'+esc(dname(m.who))+' could have spent 1 health to '+esc(m.reason)+'.</p>'});
+    }
+    return entries.sort((a,b)=>a.turn-b.turn).map(e=>e.html).join('');
+  }
+  function serviceBook(s) {
+    return s.party.map((p,i)=>{
+      const d=C.defenderDef(p.id), o=C.oath(s,i), v=s.service?.[i];
+      const line=v ? [v.finishes+' quests finished',v.healing+' health restored',v.powers+' powers',
+        v.sorties+' sorties won',v.sacrifice+' health spent'].join(' · ') : '';
+      return `<article class="service"><img src="assets/${d.img}.webp" alt=""><div>
+        <b>${esc(dname(i))} · ${s.stats?.progress[i]||0} progress</b><br>${esc(line)}
+        ${o ? inquest.oathLine(s,i) : ''}</div></article>`;
+    }).join('');
+  }
+  function renderWatch(s,c) {
+    const risk=s.quests.filter(q=>q?.timer===1);
+    const interval=C.siegeInterval(s), next=interval && interval-s.turn%interval;
+    const wave=next?'Reinforcements '+(next===1?'next turn':'in '+next+' turns'):'No reinforcements scheduled';
+    const last=s.rounds?.at(-1);
+    const label=stakes(c);
+    $('stage').classList.toggle('vigil',!!label);
+    $('stage').classList.toggle('peril',label==='Last stand');
+    const watch=$('watch');
+    watch.classList.toggle('urgent',!!label || !!risk.length || next===1);
+    watch.innerHTML='<b>'+(label || 'Watch report')+'</b><small>'+(risk.length? risk.length+' due this round':'Review threats')+'</small>';
+    const due=risk.map(q=>C.questDef(q.id).name);
+    const news=c.white>=6 && !c.revealed && !risk.length?'A hidden Traitor can turn the seventh sword black.':risk.length?'Due this round · '+due.join(', '):last?roundLine(last):'No quests due this round';
+    $('forecast').innerHTML='<b>'+esc(wave)+'</b><span>'+esc(news)+'</span>';
+    watch.onclick=()=>{
+      const peek=C.nextShadowPeek(s);
+      const future=s.dispel?'Next Shadow blocked':peek?'Foresight · '+(C.SHADOW_NAME[peek]||'Deck reshuffles'):'Next Shadow unknown';
+      const rows=risk.map((q,i)=>'<p><b>'+esc(due[i])+'</b> · '+(q.needed-q.progress)+' progress needed</p>').join('');
+      openModal('<h2 id="modalTitle">Watch report</h2><p>'+esc(wave)+' · '+esc(future)+'</p>'+
+        '<h3>Due this round</h3>'+(rows||'<p>No quests due this round.</p>')+
+        (last?'<h3>Rounds fought</h3>'+historyBook(s):'')+
+        '<div class="modal-actions"><button type="button">Back to board</button></div>');
+      $('modalCard').querySelector('.modal-actions button').onclick=closeModal;
+    };
+  }
+
+
   function showEnd() {
     const s = game, o = s.over;
     endTour();
@@ -1450,14 +1555,25 @@
       `<img class="tr-face" src="assets/${td.img}.webp" alt="Portrait of ${esc(td.name)}">` +
       `<div><small>The Traitor was</small><b>${esc(dname(s.traitor))}</b><span>${s.traitorRevealed ? 'Unmasked by the defenders' : 'Never found'}</span></div></div>` : '';
     $('modal').dataset.lock = '1';
-    openModal(`${hero}<p>${esc(o.reason)}</p>${reveal}${inquest.reveal(s)}${notes}${replay}${stats}${dailyNote}` +
+    openModal(`${hero}<p>${esc(o.reason)}</p><div class="folios">${['Outcome','Defenders','Betrayal','Timeline'].map((label,i)=>`<button type="button" aria-pressed="${!i}">${label}</button>`).join('')}</div>
+      <section class="folio">${reveal}${stats}${dailyNote}${notes}</section>
+      <section class="folio" hidden>${serviceBook(s)}</section>
+      <section class="folio" hidden>${inquest.reveal(s)}</section>
+      <section class="folio" hidden>${replay}${historyBook(s)}</section>` +
       '<div class="modal-actions"><button type="button" class="ghost" data-a="replay">Replay</button>' + (online ? '' : `<button type="button" class="ghost" data-a="share">${s.daily ? 'Copy result' : 'Copy challenge link'}</button>`) +
       '<button type="button" class="ghost" data-a="view">View board</button><button type="button" class="primary" data-a="again">' +
       (online ? 'Leave game' : 'Play again') + '</button></div>');
     const box = $('modalCard');
     box.querySelector('[data-a="view"]').onclick = () => { delete $('modal').dataset.lock; closeModal(); };
     box.querySelector('[data-a="again"]').onclick = () => { delete $('modal').dataset.lock; leaveOnline(); ui.preview = false; openSetup(); };
-    box.querySelector('[data-a="replay"]').onclick = () => playReplay(s);
+    const tabs = box.querySelectorAll('.folios button');
+    function select(i) {
+      tabs.forEach((t,j)=>t.setAttribute('aria-pressed', String(i===j)));
+      box.querySelectorAll('.folio').forEach((p,j)=>p.hidden=i!==j);
+      box.scrollTop=0;
+    }
+    tabs.forEach((t,i)=>t.onclick=()=>select(i));
+    box.querySelector('[data-a="replay"]').onclick = () => { select(3); playReplay(s); };
     playReplay(s);
     const share = box.querySelector('[data-a="share"]');
     if (share) share.onclick = e => {
@@ -2057,6 +2173,7 @@
     clearTimeout(ui.endTimer);
     ui.awaitFlight = null; ui.trailLen = null;
     game = g;
+    clearDispatch();
     ui.selectedSlot = null; ui.picked = []; ui.shownLog = 0; ui.prev = null; ui.endShown = false; ui.expKey = null; ui.undo = []; ui.coach = false; ui.rumorCount = null;
     closeExpedition(true);
     clearChronicle();

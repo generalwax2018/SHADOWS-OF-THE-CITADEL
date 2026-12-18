@@ -103,6 +103,7 @@
     wound()   { noise({ filter: 'highpass', freq: 1800, dur: 0.12, vol: 0.2 }); tone({ f: 220, f2: 60, dur: 0.28, vol: 0.28, type: 'triangle' }); },
     fall()    { tone({ f: 330, f2: 82, dur: 0.9, vol: 0.28, type: 'sawtooth', lp: 600 }); noise({ freq: 200, dur: 0.6, vol: 0.2, delay: 0.1 }); },
     shadow()  { tone({ f: 196, f2: 174, dur: 0.9, vol: 0.12, type: 'sine', attack: 0.25 }); tone({ f: 207, f2: 185, dur: 0.9, vol: 0.1, type: 'sine', attack: 0.25 }); noise({ filter: 'bandpass', freq: 400, freq2: 900, q: 2, dur: 0.8, vol: 0.08, attack: 0.3 }); },
+    vigil()   { bell(196, 0.13, 1.6); bell(294, 0.07, 1.4, 0.32); },
     turn()    { bell(523, 0.14, 0.9); },
     expedition() { noise({ filter: 'bandpass', freq: 300, freq2: 2200, q: 1.1, dur: 0.55, vol: 0.18, attack: 0.15 }); tone({ f: 110, f2: 165, dur: 0.6, vol: 0.12, type: 'sine', attack: 0.2 }); },
     thunder() { noise({ freq: 260, freq2: 70, dur: 2.2, vol: 0.45, attack: 0.08 }); tone({ f: 55, f2: 40, dur: 1.8, vol: 0.2, type: 'sine', attack: 0.15 }); },

@@ -38,7 +38,7 @@ window.CitadelInquest = function ({ C, esc, dname }) {
   function oathLine(s, i) {
     const o = C.oath(s, i);
     if (!o) return '';
-    return `<div class="oath${o.done ? ' kept' : ''}"><b>${o.done ? 'Oath kept' : o.title}</b> · ${o.text} (${o.value}/${o.goal}${o.needsFeat ? ', feat pending' : ''})</div>`;
+    return `<div class="oath${o.done ? ' kept' : ''}"><b>${o.done ? 'Oath kept' : o.title}</b> · ${o.text} (${o.value}/${o.goal}${o.needsFeat ? ', feat pending' : ''})<i style="width:${Math.min(100,100*o.value/o.goal)}%"></i></div>`;
   }
 
   function reveal(s) {

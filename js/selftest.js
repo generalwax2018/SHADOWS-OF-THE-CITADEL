@@ -246,6 +246,8 @@
     const hintBtn = btnByText($('actions'), /^Hint/);
     check('Hint button exists', !!hintBtn);
     if (hintBtn) click(hintBtn);
+    check('Hint marks an enabled action', !!$('actions').querySelector('button.advised:enabled'));
+    check('The watch sits outside the quest artwork', !$('stage').contains($('chronicle')) && $('watch').textContent.length>0);
     check('Hint shows a suggestion', /^Hint:/.test($('msg').textContent), $('msg').textContent);
 
     // give a card to a defender standing in the same place
@@ -283,8 +285,8 @@
     if (!H.game.over) {
       check('turn banner shown for the new turn', $('banner').classList.contains('show') && /turn/.test($('banner').textContent), $('banner').textContent);
       check('Shadow card reveal shown', $('shadowReveal').classList.contains('show') && $('shadowReveal').textContent.length > 5);
-      const sc = $('shadowReveal').querySelector('.sr-card.art');
-      const su = sc && (/url\("?([^")]+shadow(?:\.|\/[a-z0-9]+\.)(?:webp|jpg)[^")]*)"?\)/.exec(getComputedStyle(sc).backgroundImage) || [])[1];
+      const sc = $('shadowReveal').querySelector('.drawn img');
+      const su = sc?.src;
       const sOk = su ? await new Promise(r => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = su; }) : false;
       check('the Shadow card shows its painting (the image URL loads)', !!sc && sOk, su || 'no art class');
     }

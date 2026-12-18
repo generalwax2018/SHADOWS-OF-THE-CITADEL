@@ -181,6 +181,9 @@
                      alive: true, exiled: false, stunned: false, featUsed: false });
     });
     s.traitor = randInt(s, s.party.length);
+    s.rounds = [];
+    s.missed = [];
+    s.service = s.party.map(() => ({ healing:0, finishes:0, powers:0, sacrifice:0, sorties:0 }));
     s.stats = { progress: s.party.map(() => 0), done: 0, failed: 0, wounds: 0 };   // for the end-of-game highlights
 
     // white deck: 12 of each suit
@@ -507,6 +510,7 @@
         const hurt = living.filter(i => s.party[i].hp < s.party[i].maxHp);
         if (!hurt.length) return fail('No one is wounded.');
         hurt.forEach(i => { s.party[i].hp++; });
+        if (s.service) s.service[idx].healing += hurt.length;
         say(s, `${d.name}: ${f.name}! ${hurt.length} defender${hurt.length > 1 ? 's' : ''} recover 1 health.`, 'win');
         break;
       }
@@ -597,6 +601,10 @@
   function endTurn(s, forced) {
     if (s.over) return { ok: false, msg: 'The game is over.' };
     const prev = s.active;
+    if (!forced && s.missed && !s.pressedOn && s.party[prev].hp > 1 && !s.actionsLeft) {
+      const chance = pressChance(s);
+      if (chance) s.missed.push({ turn:s.turn, who:prev, reason:chance });
+    }
     if (!forced) discardToLimit(s, prev);   // anything not discarded by choice (see discard) goes oldest first
 
     // A bot Traitor may quietly lay a plot after their own turn; it springs on a later turn, not now.
@@ -632,10 +640,18 @@
   }
 
   function newRound(s) {
+    const closed = s.round, start = s.trail?.length || 0;
     s.round++;
     s.quests.forEach(q => { if (q) q.timer -= 1; });
     say(s, `== Round ${s.round} ==`, 'turn');
     expireQuests(s);
+    if (s.rounds && s.trail) {
+      const prior = s.rounds.at(-1) || {white:0,black:0,siege:0};
+      const white = count(s,'white'), black = count(s,'black');
+      s.rounds.push({ round:closed, turn:s.turn, attacks:s.sabotages-(prior.totalAttacks||0), totalAttacks:s.sabotages, white, black, siege:s.siege, gained:white-prior.white,
+        lost:black-prior.black, engines:s.siege-prior.siege,
+        failures:s.trail.slice(start).filter(e=>e.type==='failed').map(e=>e.quest) });
+    }
   }
 
   // ---------- player actions ----------
@@ -694,6 +710,7 @@
       if (c) total += cardValue(s, idx, c, quest);
     });
     if (total > 0 && has(s, idx, 'veyra')) total += 1;
+    if (quest.mod === 'blessed') total += suitPowers(s, idx, cardIds).length;
     return total;
   }
 
@@ -720,9 +737,10 @@
     if (powers.includes('boot') && !swift) powers.splice(powers.indexOf('boot'), 1);
     const def = questDef(quest.id);
     say(s, `${defenderDef(p.id).name} advances ${def.name}: +${gain} (${Math.min(quest.progress, quest.needed)}/${quest.needed}).`, 'win');
-    if (quest.mod === 'blessed' && powers.length) { quest.progress += powers.length; if (s.stats) s.stats.progress[idx] += powers.length; say(s, 'Blessed: +' + powers.length + ' progress for the pair.', 'win'); }
+    if (quest.mod === 'blessed' && powers.length) say(s, 'Blessed pair bonus included in the total.', 'win');
     const siegeBefore = s.siege, wardsBefore = s.ward || 0;
     powers.forEach(su => {
+      if (s.service) s.service[idx].powers++;
       if (s.stats) s.stats.powers = (s.stats.powers || 0) + 1;
       const pw = POWERS[su];
       if (su === 'blade') { deed(s, 'sentinel', 'Led a Blade charge'); if (s.siege > 0) addSiege(s, -1); say(s, `Blade pair, ${pw.name}: the siege falls back.`, 'win'); }
@@ -738,6 +756,7 @@
     if (quest.progress >= quest.needed) {
       const relieved = s.siege > 0;
       const slot = p.loc;
+      if (s.service) s.service[idx].finishes++;
       if (s.stats) s.stats.done++;
       say(s, `${def.name} is complete! A white sword is seated and the siege falls back.`, 'win');
       if (s.siege > 0) addSiege(s, -1);
@@ -788,6 +807,7 @@
     s.party.forEach((q, i) => {
       if (q.alive && !q.exiled && q.loc === CITADEL && q.hp < q.maxHp) { q.hp++; healed++; }
     });
+    if (s.service) s.service[s.active].healing += healed;
     if (!healed) return fail('No one at the Citadel needs rest.');
     spend(s, 1);
     say(s, `Rest at the Citadel: ${healed} defender${healed > 1 ? 's' : ''} recover 1 health.`, 'win');
@@ -824,6 +844,7 @@
       addSiege(s, -1);
       recordEvent(s, 'sortie', '−1 siege', nm + ' burned a siege engine on a sortie.');
       deed(s, 'sentinel', 'Burned a siege engine');
+      if (s.service) s.service[idx].sorties++;
       if (s.stats) s.stats.sorties = (s.stats.sorties || 0) + 1;
       say(s, `Sortie! ${nm} rides out (${total} against ${roll}) and a siege engine burns.`, 'win');
     } else {
@@ -851,6 +872,7 @@
     ids.forEach(id => { const k = p.hand.findIndex(c => c.id === id); s.whiteDiscard.push(p.hand.splice(k, 1)[0]); });
     spend(s, 1);
     t.hp++;
+    if (s.service) s.service[s.active].healing++;
     say(s, target === idx ? `${defenderDef(p.id).name} binds their wounds (${t.hp}/${t.maxHp}).`
       : `${defenderDef(p.id).name} tends ${defenderDef(t.id).name}'s wounds (${t.hp}/${t.maxHp}).`, 'win');
     return { ok: true };
@@ -862,6 +884,7 @@
     const p = s.party[s.active];
     if (s.pressedOn) return fail('You have already pressed on this turn.');
     if (p.hp <= 1) return fail('Too weak to press on.');
+    if (s.service) s.service[s.active].sacrifice++;
     p.hp--; s.actionsLeft++; s.pressedOn = true;
     say(s, `${defenderDef(p.id).name} presses on through the pain (+1 action, ${p.hp}/${p.maxHp}).`, '');
     return { ok: true };
@@ -918,7 +941,7 @@
     v.whiteDeck = s.whiteDeck.map(() => 0);
     v.whiteDiscard = [];
     v.rng = 0;
-    if (!s.over) v.seed = 0;
+    if (!s.over) { v.seed = 0; v.missed = []; }
     const insider = viewer === s.traitor && !s.traitorRevealed;
     if (!s.over && !s.traitorRevealed && viewer !== s.traitor) v.traitor = -1;
     if (!insider && !s.over) delete v.plot;
@@ -949,44 +972,111 @@
   }
 
   // Which cards best advance the quest the active defender stands at (up to 3).
-  function bestPlay(s, idx, smart) {
-    const p = s.party[idx], q = p.loc >= 0 ? s.quests[p.loc] : null;
-    if (!q) return null;
-    if (smart) {                       // try every 1 to 3 card play and value the suit powers too
-      const hand = p.hand, n = hand.length; let best = null;
-      const worth = su => su === 'blade' ? (s.siege >= 4 ? 2.2 : 1) : su === 'shield' ? 1.2 : su === 'scroll' ? (q.timer <= 3 ? 2.5 : 0.6) : 1.6;
-      const tryIds = ids => {
-        const gain = contributeValue(s, idx, ids);
-        const score = Math.min(gain, q.needed - q.progress + 1) + suitPowers(s, idx, ids).reduce((a, su) => a + worth(su), 0) - ids.length * 0.15;
-        if (!best || score > best.score) best = { ids, gain, quest: q, score };
-      };
-      for (let a = 0; a < n; a++) {
-        tryIds([hand[a].id]);
-        for (let b = a + 1; b < n; b++) {
-          tryIds([hand[a].id, hand[b].id]);
-          for (let c = b + 1; c < n; c++) tryIds([hand[a].id, hand[b].id, hand[c].id]);
-        }
-      }
-      return best;
+  function bestPlay(s, idx, slot = s.party[idx].loc) {
+    const p = s.party[idx], q = s.quests[slot];
+    if (!q || !p.hand.length) return null;
+    const need = q.needed - q.progress;
+    // Evaluate another location without moving, drawing, or reading a hidden card.
+    const view = slot === p.loc ? s : { ...s, party:s.party.map((v,i)=>i===idx ? {...v,loc:slot} : v) };
+    const hand = p.hand;
+    let best = null;
+    function rate(ids) {
+      const gain = contributeValue(view,idx,ids), finish = gain >= need;
+      const powers = suitPowers(view,idx,ids);
+      const worth = {blade:s.siege >= 7 ? 3 : s.siege ? 1.25 : 0,
+        shield:(s.ward||0)<WARD_MAX ? .85 : 0, scroll:finish ? 0 : q.timer<=2 ? 2.6 : .45,
+        boot:1.65};
+      const bonus = powers.reduce((sum,su)=>sum+worth[su],0);
+      // Always finish when possible. Among finishes conserve cards, then prefer useful pairs.
+      const score = finish ? 100 - ids.length*5 + bonus - (gain-need)*.01
+        : gain + bonus - ids.length*.12;
+      if (!best || score > best.score) best = { ids,gain,quest:q,score,powers,finish,bonus };
     }
-    const ranked = p.hand.map(c => ({ id: c.id, v: cardValue(s, idx, c, q) })).sort((a, b) => b.v - a.v).slice(0, MAX_CONTRIBUTE);
-    if (!ranked.length) return null;
-    const ids = ranked.map(r => r.id);
-    return { ids, gain: contributeValue(s, idx, ids), quest: q };
+    for (let i=0;i<hand.length;i++) {
+      rate([hand[i].id]);
+      for (let j=i+1;j<hand.length;j++) {
+        rate([hand[i].id,hand[j].id]);
+        for (let k=j+1;k<hand.length;k++) rate([hand[i].id,hand[j].id,hand[k].id]);
+      }
+    }
+    return best;
   }
 
-  // A recommended next step for the active defender. Used by the Hint button and handy for tests.
-  function suggest(s, opts) {
-    if (s.over) return null;
-    const idx = s.active, p = s.party[idx];
-    if (s.actionsLeft <= 0) return { type: 'end', text: 'No actions left. End your turn.' };
+  function certainTarget(s) {
+    const top = suspects(s);
+    return top.length===1 && top[0]!==s.active ? top[0] : -1;
+  }
+  function lethalSiege(s) {
+    const peek=nextShadowPeek(s), interval=siegeInterval(s);
+    const wave=interval && (s.turn+1)%interval===0 ? 1 : 0;
+    const drawn=s.dispel ? 0 : peek==='siege2' ? 2 : peek==='siege1' ? 1 : 0;
+    return s.siege+wave+drawn >= SIEGE_MAX;
+  }
+  function sortieCards(s,idx) {
+    return s.party[idx].hand.map(c=>({id:c.id,v:sortieValue(s,idx,[c.id])}))
+      .sort((a,b)=>b.v-a.v).slice(0,MAX_CONTRIBUTE).map(x=>x.id);
+  }
+  function pressChance(s) {
+    const p=s.party[s.active];
+    if (s.pressedOn || p.hp<=1 || !p.alive || p.exiled) return '';
+    if (certainTarget(s)>=0) return 'expose the only remaining suspect';
+    const play=bestPlay(s,s.active);
+    if (play?.finish && (play.quest.timer<=1 || count(s,'white')>=6 || s.siege>=10))
+      return 'finish '+questDef(play.quest.id).name+' now';
+    if (play?.powers.includes('blade') && s.siege>=10) return 'push the siege back with Charge';
+    if (lethalSiege(s) && p.loc===CITADEL && p.hp>2 &&
+        sortieChance(sortieValue(s,s.active,sortieCards(s,s.active)))>0)
+      return 'attempt a last sortie before the walls fall';
+    return '';
+  }
 
-    if (s.rumors.length && !s.traitorRevealed) {
-      const top = suspects(s);
-      if (top.length === 1 && top[0] !== idx) return { type: 'accuse', target: top[0], text: `${defenderDef(s.party[top[0]].id).name} is named in every rumor. Accuse them.` };
+  function playHint(play) {
+    const {quest:q, ids, gain, powers, finish}=play;
+    const label=questDef(q.id).name;
+    const pair=powers.map(su=>POWERS[su].name).join(' + ');
+    const reason=finish ? 'Finish '+label : q.timer===1 ? label+' expires this round' : 'Advance '+label;
+    return {type:'play',cards:ids,text:reason+'. Play '+ids.length+' card'+(ids.length===1?'':'s')+' for +'+gain+
+      (pair ? ' with '+pair+(q.mod==='blessed'?' (Blessed included)':''):'')+'.'};
+  }
+
+  function suggest(s) {
+    if (s.over) return null;
+    const idx=s.active, p=s.party[idx];
+    const target=certainTarget(s), here=bestPlay(s,idx);
+    const fs=suggestFeat(s);
+    if (s.actionsLeft<=0) {
+      if (fs && (lethalSiege(s) || fs.arg>=0)) return fs;
+      const reason=pressChance(s);
+      if (reason) return {type:'pressOn',text:'Press on for 1 health to '+reason+'.'};
+      if (fs && (s.siege>=9 || s.quests.some(q=>q?.timer===1))) return fs;
+      return {type:'end',text:'No urgent play remains. End your turn.'};
     }
-    const fs = suggestFeat(s);
+    if (fs && lethalSiege(s) && ['dispel','scout','warcry'].includes(defenderDef(p.id).feat.id)) return fs;
+    if (target>=0) return {type:'accuse',target,text:'Accuse '+defenderDef(s.party[target].id).name+'. Only this defender fits every report.'};
+    if (here?.finish) return playHint(here);
     if (fs) return fs;
+    // A visible lethal draw or scheduled reinforcement must be answered before ordinary scoring.
+    const danger=lethalSiege(s);
+    if (danger && here?.powers.includes('blade')) return playHint(here);
+    const canTravel=s.actionsLeft>=2 || has(s,idx,'elira') || (!s.pressedOn && p.hp>1);
+    let pick=null;
+    if (p.hand.length) s.quests.forEach((q,slot)=>{
+      if (!q || slot===p.loc) return;
+      const play=bestPlay(s,idx,slot);
+      // Prefer finishing a shared objective over starting another long one.
+      const remaining=q.needed-q.progress;
+      const score=(play.finish?20:0)+Math.min(1,play.gain/remaining)*3+
+        2*q.progress/q.needed - q.timer*.13 + play.bonus*.17 -
+        (count(s,'white')>=6 ? Math.max(0,remaining-play.gain)*.6 : 0) +
+        (play.powers.includes('blade') && s.siege>=9 ? 4 : 0);
+      if (!pick || score>pick.score) pick={slot,score,play};
+    });
+    const travel=()=>({type:'move',dest:pick.slot,text:'Move to '+questDef(pick.play.quest.id).name+'. '+
+      (pick.play.finish?'Your hand can finish it.':pick.play.quest.timer===1?'It expires this round.':'Your cards can add '+pick.play.gain+' progress.')});
+    if (canTravel && pick?.play.finish && (s.actionsLeft>1 || has(s,idx,'elira') || pick.play.quest.timer===1 || count(s,'white')>=6 || s.siege>=10)) return travel();
+    if (canTravel && pick?.play.powers.includes('blade') && !here?.powers.includes('blade') &&
+        s.siege>=7 && (s.actionsLeft>1 || has(s,idx,'elira') || s.siege>=10))
+      return {...travel(),text:'Move to '+questDef(pick.play.quest.id).name+'. A Blade pair will remove an engine without a roll.'};
     const hurt = s.party.some(q => q.alive && !q.exiled && q.loc === CITADEL && q.hp < q.maxHp);
     if (p.loc === CITADEL && hurt && p.hp <= 1) return { type: 'rest', text: 'You are nearly down. Rest at the Citadel.' };
     if (p.hp <= 1 && p.hp < p.maxHp) {                 // away from the Citadel: bind your wounds with a pair
@@ -997,28 +1087,20 @@
       if (su) return { type: 'tend', cards: bySuit[su].slice(0, 2), target: idx, text: `You are nearly down. Discard two ${SUIT_LABEL[su]} cards to bind your wounds.` };
     }
     if (p.loc === CITADEL && s.siege >= 7) {           // the walls are about to fall: ride out against an engine
-      const ids = p.hand.map(c => ({ id: c.id, v: sortieValue(s, idx, [c.id]) })).sort((a, b) => b.v - a.v).slice(0, MAX_CONTRIBUTE).map(x => x.id);
+      const ids=sortieCards(s,idx);
       const total = sortieValue(s, idx, ids);
-      if (ids.length && sortieChance(total) >= 0.5) return { type: 'sortie', cards: ids, text: `The siege is closing in. Ride out with ${ids.length} card${ids.length > 1 ? 's' : ''} (${total} against a d${SORTIE_DIE}, ${Math.round(sortieChance(total) * 100)}% to burn an engine).` };
+      if (danger && s.actionsLeft>=2 && sortieChance(total)<.5 && p.hand.length<HAND_LIMIT)
+        return {type:'draw',text:'Gather supplies first. You still have time to strengthen a sortie.'};
+      if (ids.length && (sortieChance(total) >= 0.5 || (danger && sortieChance(total)>0))) return { type: 'sortie', cards: ids, text: `The siege is closing in. Ride out with ${ids.length} card${ids.length > 1 ? 's' : ''} (${total} against a d${SORTIE_DIE}, ${Math.round(sortieChance(total) * 100)}% to burn an engine).` };
     }
 
-    const here = bestPlay(s, idx, !!(opts && opts.smart));
-    if (here) {
-      const def = questDef(here.quest.id);
-      const pw = suitPowers(s, idx, here.ids).map(su => POWERS[su].name);
-      return { type: 'play', cards: here.ids, text: (pw.length ? 'A pair triggers ' + pw.join(' and ') + '. ' : '') + `Play ${here.ids.length} card${here.ids.length > 1 ? 's' : ''} on ${def.name} for +${here.gain}.` };
-    }
-    if (p.hand.length >= 2) {
-      let pick = null;
-      s.quests.forEach((q, slot) => {
-        if (!q || slot === p.loc) return;
-        const ranked = p.hand.map(c => cardValue(s, idx, c, q)).sort((a, b) => b - a).slice(0, MAX_CONTRIBUTE);
-        const gain = ranked.reduce((n, v) => n + v, 0);
-        const left = Math.max(1, q.needed - q.progress);
-        const score = (Math.min(gain, left) / left) * 3 - q.timer * 0.2;
-        if (!pick || score > pick.score) pick = { slot, score, q };
-      });
-      if (pick) return { type: 'move', dest: pick.slot, text: `Head to ${questDef(pick.q.id).name}: your hand suits it best.` };
+    if (here && s.actionsLeft>=2 && p.hand.length<3 && !here.powers.length && !danger)
+      return {type:'draw',text:'Gather supplies before playing. You have time to build a stronger hand.'};
+    if (here) return playHint(here);
+    if (pick && (p.hand.length>=2 || pick.play.finish)) {
+      if (pick.play.quest.timer===1 && s.actionsLeft===1 && !has(s,idx,'elira') && p.hand.length<HAND_LIMIT)
+        return {type:'draw',text:'Gather supplies. Moving now would leave no action before the deadline.'};
+      return travel();
     }
     return { type: 'draw', text: 'Your hand is thin. Gather supplies.' };
   }
@@ -1035,7 +1117,11 @@
       case 'warcry': return s.siege >= 7 && p.hp >= 2 ? use('the siege is closing in.') : null;
       case 'bulwark': return !s.ward && living.some(i => s.party[i].hp <= 1) ? use('someone is one wound from falling.') : null;
       case 'dispel': case 'scout':
-        if (f.id === 'scout' ? !s.shadowDeck.length : s.dispel) return null;
+        if (s.dispel || !s.shadowDeck.length) return null;
+        const next=nextShadowPeek(s);
+        if (next==='omen' || next==='calm' || (next==='hand' && s.traitorRevealed) || (next==='wound' && s.ward)) return null;
+        if (next && (s.siege>=9 || (next==='dread' && s.quests.some(q=>q?.timer===1)) || (next==='gate' && count(s,'black')>=4)))
+          return use('Foresight shows '+SHADOW_NAME[next]+' next.');
         return (s.siege >= 9 || count(s, 'black') >= 4) ? use('one more blow could end it.') : null;
       case 'relief': {
         let best = -1;

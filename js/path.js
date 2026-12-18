@@ -90,5 +90,5 @@ window.CitadelPath = function ({ C, $, esc, openModal, closeModal, info, art, to
     box.scrollLeft = atEnd ? box.scrollWidth : scroll;
     if (focus != null) box.querySelector('[data-entry="'+focus+'"]')?.focus({preventScroll:true});
   }
-  return {render};
+  return {render, picture};
 };

@@ -100,7 +100,9 @@ Choose **Settings → Animation → Reduce motion** for a still board with the s
    - **Give a card** to a defender standing in the same place
    - **Accuse** a defender (needs at least one sabotage rumor)
 
-   **Hint** suggests a sensible next step at any time.
+   **Hint** highlights the recommended action and selects the proposed quest or cards. It considers deadlines, pair powers, visible Shadow cards and safe chances to Press on. You choose whether to follow it.
+
+Open **Watch report** underneath the board to review deadlines, incoming reinforcements and previous rounds. At six white swords, check for a hidden Traitor before completing another quest. The results screen includes defender contributions, a betrayal report and a timeline. Oaths kept are counted in the local record.
 3. **End turn.** Play passes to the next defender. After the last one, a new round starts and every quest deadline drops by 1.
 
 ### Suit powers

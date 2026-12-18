@@ -241,6 +241,55 @@ test('give: same place only, hand limit, not yourself, costs an action', () => {
   eq(s.actionsLeft, left - 1);
   ok(s.party[b].hand.some(x => x.id === 801) && !s.party[a].hand.some(x => x.id === 801));
 });
+test('Foresight preserves a fair omen and calm even under siege', () => {
+  const s=fresh(), p=s.party[0];
+  p.id='mage'; s.siege=10;
+  for (const type of ['omen','calm','siege2']) {
+    s.shadowDeck=[type];
+    eq(C.suggest(s).type==='feat',type==='siege2');
+  }
+});
+
+test('finish with a single matching card and include Blessed in a pair preview', () => {
+  const s=fresh(), p=s.party[0];
+  p.id='mage'; p.loc=0;
+  p.hand=['shield','shield','blade'].map((suit,id)=>({suit,id}));
+  s.quests[0]={id:'walls',mod:'blessed',progress:3,needed:5,timer:1};
+  eq(C.suggest(s).cards.length,1);
+  s.quests[0].progress=0;
+  const h=C.suggest(s);
+  eq(h.cards.length,2);
+  eq(C.contributeValue(s,0,h.cards),5);
+  eq(C.contribute(s,h.cards).gain,5);
+  eq(s.service[0].finishes,1);
+});
+
+test('Press on can save a deadline but never costs the last health', () => {
+  const s=fresh(), p=s.party[0];
+  p.loc=0; p.hp=2; s.actionsLeft=0;
+  s.quests[0].progress=s.quests[0].needed-1;
+  s.quests[0].timer=1;
+  eq(C.suggest(s).type,'pressOn');
+  p.hp=1;
+  ok(C.suggest(s).type!=='pressOn');
+  p.hp=2;
+  ok(C.pressOn(s).ok);
+  eq(C.suggest(s).type,'play');
+  eq(s.service[0].sacrifice,1);
+});
+
+test('a free move and Charge beat a risky sortie', () => {
+  const s=fresh(), p=s.party[0];
+  p.id='elira'; p.loc=C.CITADEL; s.siege=10;
+  p.hand=['blade','blade','scroll'].map((suit,id)=>({suit,id}));
+  const h=C.suggest(s);
+  eq(h.type,'move');
+  ok(C.move(s,h.dest).ok);
+  const next=C.suggest(s);
+  eq(next.type,'play');
+  ok(C.suitPowers(s,0,next.cards).includes('blade'));
+});
+
 test('suggest always returns a legal move (100 seeded games played only by hints)', () => {
   let steps = 0;
   for (let seed = 1; seed <= 100; seed++) {
@@ -257,14 +306,14 @@ test('suggest always returns a legal move (100 seeded games played only by hints
       else if (h.type === 'accuse') r = C.accuse(s, h.target);
       else if (h.type === 'tend') r = C.tend(s, h.cards, h.target);
       else if (h.type === 'sortie') r = C.sortie(s, h.cards);
+      else if (h.type === 'pressOn') r = C.pressOn(s);
       else if (h.type === 'feat') r = C.feat(s, h.arg);
       else r = C.endTurn(s);
       steps++;
       ok(r.ok, `seed ${seed}: hint ${h.type} was rejected: ${r.msg}`);
-      if (h.type === 'draw' && !s.over && s.actionsLeft === 0) C.endTurn(s);
-      else if (!s.over && s.actionsLeft === 0) C.endTurn(s);
+
     }
-    ok(s.over || guard >= 300, 'finishes');
+    ok(s.over, 'finishes seed '+seed);
   }
   ok(steps > 500, 'actually played');
 });

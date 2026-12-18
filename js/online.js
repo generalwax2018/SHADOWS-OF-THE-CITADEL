@@ -255,10 +255,11 @@
         else if (h.type === 'accuse') r = C.accuse(g, h.target);
         else if (h.type === 'tend') r = C.tend(g, h.cards, h.target);
         else if (h.type === 'sortie') r = C.sortie(g, h.cards);
+        else if (h.type === 'pressOn') r = C.pressOn(g);
         else if (h.type === 'feat') r = C.feat(g, h.arg);
       }
       // Out of actions, nothing useful to do, or the suggestion was refused: pass the turn.
-      if (!g.over && (!h || h.type === 'end' || !r.ok || g.actionsLeft <= 0)) C.endTurn(g);
+      if (!g.over && (!h || h.type === 'end' || !r.ok)) C.endTurn(g);
       this.broadcast();
     }
 
