@@ -42,32 +42,11 @@ window.CitadelTable = (() => {
     byId('wheel').innerHTML = sequence(count,i=>`<span class="seat" style="--angle:${i*360/count}deg"><span class="socket"></span>${blade}<span class="relic"></span></span>`);
   }
 
-  // One arc on an incoming wave. The projectile never represents a second hit.
-  function volley(stage, siege) {
-    const start = byId('siegeRow').children[siege-1];
-    if (!start || !stage.animate) return;
-    const src = start.getBoundingClientRect(), rect = stage.getBoundingClientRect();
-    const x0 = src.left + src.width/2 - rect.left, y0 = src.top - rect.top;
-    const x1 = rect.width * (.15 + .035*(siege%5)), y1 = rect.height * .205;
-    const shot = document.createElement('span');
-    shot.className = 'fireball';
-    shot.setAttribute('aria-hidden', 'true');
-    stage.appendChild(shot);
-    const frames = Array.from({length:25},(_,i) => {
-      const p = i/24;
-      const x = x0+(x1-x0)*p, y = y0+(y1-y0)*p - 4*p*(1-p)*rect.height*.086;
-      return { transform:`translate(${x}px,${y}px) scale(${i===24 ? 3 : 1})`, opacity:i===24 ? 0 : .93 };
-    });
-    const flight = shot.animate(frames, {duration:880, easing:'linear'});
-    flight.onfinish = flight.oncancel = () => shot.remove();
-  }
-
   function update(s, cur, prev, still) {
     const stage = byId('stage'), ring = byId('dial');
     const phase = s.over ? (s.over.win ? 'dawn' : 'fallen') :
       cur.siege >= 9 || cur.black >= 4 ? 'breach' :
       cur.siege >= 4 || cur.black >= 2 ? 'assault' : 'watch';
-    if (prev && !still && cur.siege > prev.siege && cur.siege >= 4 && phase !== 'dawn') volley(stage,cur.siege);
     const old = stage.dataset.phase;
     stage.dataset.phase = phase;
     const labels = { watch:'Night watch', assault:'Under siege', breach:'Last stand', dawn:'Dawn', fallen:'Fallen' };

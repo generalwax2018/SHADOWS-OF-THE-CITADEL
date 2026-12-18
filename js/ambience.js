@@ -33,6 +33,10 @@
     A.fire.className = 'battlements';
     under.appendChild(A.fire);
     A.flames = A.fire.getContext('2d');
+    A.arc = document.createElement('canvas');
+    A.arc.className = 'bombardment';
+    under.appendChild(A.arc);
+    A.volley = A.arc.getContext('2d');
 
     // above everything on the board, but click-through: vignette, lantern, embers
     const over = mk('amb amb-over', stage, stage.querySelector('#expedition'));
@@ -67,6 +71,10 @@
     A.w = Math.max(1, Math.round(r.width)); A.h = Math.max(1, Math.round(r.height));
     A.cv.width = A.w * dpr; A.cv.height = A.h * dpr;
     A.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    A.dotsAt = -Infinity;
+    A.arc.width = Math.ceil(A.w * 550 / 1180 * dpr);
+    A.arc.height = Math.ceil(A.h * 350 / 664 * dpr);
+    A.volley.setTransform(A.arc.width/550,0,0,A.arc.height/350,0,0);
     A.fire.width = Math.round(A.w * .41 * dpr);
     A.fire.height = Math.round(A.h * .4 * dpr);
     A.flames.setTransform(A.fire.width / 410, 0, 0, A.fire.height / 400, 0, 0);
@@ -76,7 +84,7 @@
   // where the lit siege dots are, in stage pixels (cached for a moment, they only move on resize)
   function litDots() {
     const now = performance.now();
-    if (now - A.dotsAt < 400) return A.dots;
+    if (now - A.dotsAt < 400 && A.dots.length === A.siege) return A.dots;
     A.dotsAt = now;
     const sr = A.stage.getBoundingClientRect();
     A.dots = [...A.stage.querySelectorAll('#siegeRow .siege-dot.on')].map(n => {
@@ -178,6 +186,85 @@
   }
 
 
+  // One clock per occupied position. Rendering a turn never restarts a flight.
+  // Times advance only while the board is animating, so returning to a tab
+  // cannot release a backlog of shots.
+  A.engines = [];
+  function syncEngines() {
+    const count = A.reduced || A.phase === 'fallen' || A.phase === 'dawn' ? 0 : A.siege;
+    if (A.engines.length > count) {
+      A.engines.length = count;
+      A.volley.clearRect(0,0,550,350);
+    }
+    let delay = .12;
+    while (A.engines.length < count) {
+      A.engines.push({ age:-delay, round:0 });
+      delay += .49;
+    }
+  }
+
+  // The launch points come from the live markers. Targets are towers and
+  // ramparts in the same 1180 × 664 coordinates as the board artwork.
+  const towers = [[227,101],[310,119],[182,118],[277,78],[206,133],[330,127],[249,86]];
+  function bombard(dots, dt) {
+    if (!A.engines.length) return;
+    const c = A.volley;
+    c.clearRect(0,0,550,350);
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    function glow(x,y,r,alpha) {
+      const g=c.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,'#ffcb61'); g.addColorStop(.28,'#f76818aa'); g.addColorStop(1,'#d7300000');
+      c.globalAlpha=alpha; c.fillStyle=g; c.fillRect(x-r,y-r,2*r,2*r);
+    }
+    function spark(x,y,r,alpha,color) {
+      c.globalAlpha=alpha; c.fillStyle=color;
+      c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill();
+    }
+    A.engines.forEach((gun,i)=>{
+      if (!dots[i]) return;
+      gun.age+=dt;
+      if (gun.age<0) return;
+      // Allow the crew to reload. Vary the cadence slightly across the line.
+      if (gun.age >= 6.4+(i*7%11)*.17) {
+        gun.age=0; gun.round++;
+      }
+      const flight=1.22+(i%4)*.085;
+      if (gun.age>flight+.86) return;
+      const x0=dots[i].x*1180/A.w, y0=dots[i].y*664/A.h;
+      const [x1,y1]=towers[(i*3+gun.round*2)%towers.length];
+      const rise=75+(i%3)*10;
+      const x=p=>x0+(x1-x0)*p;
+      const y=p=>y0+(y1-y0)*p-4*rise*p*(1-p);
+      if (gun.age<.3) glow(x0,y0-6,31,1-gun.age/.3);
+      // Sample earlier positions along the same parabola for the ember wake.
+      for(let j=21;j>=0;j--) {
+        const p=(gun.age-j*.012)/flight;
+        if (p<0 || p>1) continue;
+        const k=1-j/22, u=x(p), v=y(p);
+        spark(u,v,1+3.2*k,k*.68,'#ff6818');
+        if(j%3===0) {
+          glow(u,v,12*k+3,k*.45);
+          spark(u+Math.sin(j*4+i)*j*.4,v+j*.31,1.1,k,'#ffbe57');
+        }
+        if (!j) {
+          glow(u,v,20,.85);
+          spark(u,v,3.4,1,'#ffedaf');
+        }
+      }
+      const t=gun.age-flight;
+      if(t<0) return;
+      glow(x1,y1,29+26*t,Math.pow(1-t/.86,3));
+      for(let j=0;j<18;j++) {
+        const a=j*2.4+i, speed=24+(j*17%47);
+        const u=x1+Math.cos(a)*speed*t, v=y1+(Math.sin(a)*speed-32)*t+76*t*t;
+        spark(u,v,1.6-t,1-t/.86,j%2?'#ffb546':'#ff6818');
+      }
+    });
+    c.restore();
+  }
+
+
   function frame(t) {
     A.raf = requestAnimationFrame(frame);
     const dt = Math.min(.05, (t - (A.last || t)) / 1000);
@@ -191,6 +278,7 @@
     march(ctx,t/1000);
     // emit: more engines and a storm mean more sparks
     const dots = litDots();
+    bombard(dots,dt);
     const rate = A.phase === 'dawn' ? 0 : dots.length * (A.storm ? 1.6 : 1) * .55;       // sparks per second overall
     A.acc += rate * dt;
     while (A.acc >= 1 && dots.length) {
@@ -228,6 +316,7 @@
 
   function setReduced(r) {
     A.reduced = !!r;
+    if (A.volley) syncEngines();
     if (A.stage) A.stage.classList.toggle('amb-still', A.reduced);
     if (A.flames) paintWalls(0);
     if (A.reduced) { stop(); A.parts.length = 0; if (A.ctx) A.ctx.clearRect(0, 0, A.w, A.h); } else start();
@@ -248,7 +337,8 @@
     st.setProperty('--ruin', Math.min(1, (A.black / 6) * .7 + (A.siege / 12) * .6).toFixed(2));
     A.stage.dataset.storm = String(A.storm);
     A.stage.classList.toggle('in-danger', A.black >= 4 || A.siege >= 9);
-    A.dotsAt = 0;
+    A.dotsAt = -Infinity;
+    syncEngines();
   }
 
   window.CitadelAmbience = { init, update, setReduced, _state: A };

@@ -31,7 +31,7 @@
     html.classList.toggle('board-large', SET.board === 'large');
     if (window.CitadelFx && window.CitadelFx.setReduced) window.CitadelFx.setReduced(reduced);
     if (window.CitadelAmbience) window.CitadelAmbience.setReduced(reduced);
-    if (reduced) document.querySelectorAll('.traveller,.fireball,.played-card').forEach(node => node.remove());
+    if (reduced) document.querySelectorAll('.traveller,.played-card').forEach(node => node.remove());
     if (game && weather.kind) startRain();
     window.CitadelDepth.configure(SET.detail,reduced);
     ui.autoExp = !!SET.autoView;
@@ -94,11 +94,9 @@
     } catch (e) { return null; }
   }
 
-  // Coordinates in the painting's 1180 × 664 reference grid. The first
-  // frame carries the heading. Each remaining frame has its own bounds.
-  // [centre X, centre Y, width, height]
-  const mounts = [[605,188,158,42],[601,234,160,46],[599,286,168,52],
-                  [595,344,174,58],[591,409,180,66],[587,481,188,73],[579,566,194,87]];
+  // Reference grid [centre X, centre Y, width, height] in 1180 × 664.
+  // Use one column for the cards and the compact board's click targets.
+  const mounts = Array.from({length:C.SLOTS}, (_,i)=>[605,155+71*i,160,63]);
   // Nine inset rings follow the curve. The last three markers sit on engines.
   const batteries = [[506,180,24,15],[501,200,26,16],[482,217,28,17],
                      [475,238,30,18],[437,267,33,21],[387,288,34,21],

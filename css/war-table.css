@@ -93,6 +93,4 @@
 .traveller { position:fixed; top:0; left:0; z-index:25; pointer-events:none; border-radius:50%;
   background: #19140e center 14% / cover no-repeat; border:2px solid #ffe6ac;
   box-shadow:0 0 0 2px #6f4924,0 5px 14px #000,0 0 18px #ffb455; }
-.fireball { position:absolute; z-index:2; pointer-events:none; left:-.6cqw; top:-.6cqw;
-  width:1.1cqw; aspect-ratio:1; border-radius:50%; background:#fff4ae;
-  box-shadow:0 0 .5cqw .3cqw #ff952b,0 0 1.7cqw .6cqw #fc4614; }
+.bombardment { inset:0 auto auto 0; width:46.61017%; height:52.71084%; }

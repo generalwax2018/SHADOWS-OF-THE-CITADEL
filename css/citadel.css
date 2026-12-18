@@ -74,17 +74,29 @@ html.fitted:not(.reduce-motion,.flat-table) .seat.pop .relic { animation:seat-re
 body.missions-on-board #boardMissions { inset:0; width:auto; pointer-events:none; }
 body.missions-on-board #missions { position:absolute; inset:0; display:block!important; pointer-events:none; }
 body.missions-on-board #missions .mslot,#slots .slot { position:absolute; margin:0; left:var(--x); top:var(--y); width:var(--w); height:var(--h); translate:-50% -50%; pointer-events:auto; }
-.quest-heading { position:absolute; left:49.3%; top:22%; translate:-50% -50%; font:bold small-caps 1.28cqw Georgia,serif; color:#e9ce9e; text-shadow:0 1px 2px #000; pointer-events:none; }
+/* Cover the eight painted frames behind the seven equally spaced cards.
+   Continue the nearby stone texture over the exposed lower-left edges. */
+.quest-rail {
+  position:absolute; pointer-events:none; left:44.49%; top:18.6%; width:13.56%; height:73.65%;
+  background:#100c08; box-shadow:0 .4cqw 1cqw #090603;
+}
+.quest-rail::before {
+  content:''; position:absolute; right:100%; width:36%; bottom:-3%; height:74%;
+  background:url('../assets/board.webp') 37.5% 61.3% / 2049% 407% no-repeat;
+  filter:brightness(.65);
+  mask-image:linear-gradient(to right,transparent,#000 24%),linear-gradient(transparent,#000 16%,#000 96%,transparent);
+  mask-composite:intersect;
+}
 body.missions-on-board #boardMissions #missions .mc { border:.29cqw ridge #9c794d; border-radius:.45cqw; box-shadow:0 .32cqw .58cqw #050403; background:#130e09; }
 body.missions-on-board #boardMissions #missions .mc:is(.selected,:hover,:focus-visible) { border-color:#f7cf7c; box-shadow:0 0 .9cqw #ffbf48,inset 0 0 .7cqw #ffbe52; }
 body.missions-on-board #boardMissions #missions .mc.urgent:not(.selected) { border-color:#be704a; }
 body.missions-on-board #boardMissions #missions .mc::after { background:linear-gradient(90deg,#0c0906f7,#0a0806cc 41%,#0b090628 84%),linear-gradient(0deg,#0a0706e0,transparent 80%); }
 body.missions-on-board #boardMissions #missions .mc-art { left:28%; }
-body.missions-on-board #boardMissions #missions .mc-name { font:500 1.23cqw/1.12 'Segoe UI',sans-serif; color:#fff5df; bottom:9%; left:5.5%; right:1%; text-shadow:0 1px 2px #000; }
+body.missions-on-board #boardMissions #missions .mc-name { font:500 1.23cqw/1.12 'Segoe UI',sans-serif; color:#fff5df; bottom:14%; left:5.5%; right:1%; text-shadow:0 1px 2px #000; }
 body.missions-on-board #boardMissions #missions .mc-bottom { position:absolute; inset:0; }
 body.missions-on-board #boardMissions #missions .mc-meta { position:absolute; inset:0; pointer-events:none; display:block; }
-body.missions-on-board #boardMissions #missions .mc-prog { position:absolute; left:5.5%; top:7%; color:#fff4d9; font:600 1.4cqw/1.05 'Segoe UI',sans-serif; }
-body.missions-on-board #boardMissions #missions .mc-top { right:3%; top:5%; gap:.18cqw; }
+body.missions-on-board #boardMissions #missions .mc-prog { position:absolute; left:5.5%; top:12%; color:#fff4d9; font:600 1.4cqw/1.05 'Segoe UI',sans-serif; }
+body.missions-on-board #boardMissions #missions .mc-top { right:3%; top:10%; gap:.18cqw; }
 body.missions-on-board #boardMissions #missions .mc-chip { min-width:1.55cqw; padding:0 .26cqw; border-radius:.2cqw; height:1.64cqw; background:#0b0806d9; font-size:1.08cqw; }
 body.missions-on-board #boardMissions #missions .mc-mod { order:-1; font-size:.91cqw; }
 body.missions-on-board #boardMissions #missions .mc-bar { position:absolute; left:4%; right:4%; bottom:2%; height:.24cqw; border:0; }

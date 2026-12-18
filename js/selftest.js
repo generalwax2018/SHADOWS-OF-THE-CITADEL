@@ -662,11 +662,16 @@
       check('the board has its ambience layers', layers.every(q => !!st.querySelector(q)));
       check('ambience never blocks clicks', [...st.querySelectorAll('.amb, .amb > *')].every(n => getComputedStyle(n).pointerEvents === 'none'));
       const A = window.CitadelAmbience;
+      A.setReduced(false);
       A.update({ siege: 10, black: 0, storm: 2 });
+      check('each active engine has a staggered launch', A._state.engines.length===10 && A._state.engines[9].age < A._state.engines[8].age);
+      const firstEngine=A._state.engines[0];
       check('high siege puts the board in danger', st.classList.contains('in-danger') && st.dataset.storm === '2');
       A.update({ siege: 1, black: 0, storm: 0 });
+      check('only the surviving engine keeps its timer', A._state.engines.length===1 && A._state.engines[0]===firstEngine);
       check('and the danger clears again', !st.classList.contains('in-danger'));
       A.setReduced(true);
+      check('reduced motion cancels bombardment', A._state.engines.length===0);
       check('reduced motion stills the ambience', st.classList.contains('amb-still') && A._state.raf === 0);
       A.setReduced(false);
     }    // suit powers rail
