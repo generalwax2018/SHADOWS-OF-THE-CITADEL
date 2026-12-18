@@ -297,7 +297,19 @@
       g.trail = [{ r: 1, type: 'hand' }, { r: 2, type: 'calm' }];
       H.renderTrail(g);
       const chips = [...$('trail').querySelectorAll('.tchip')];
-      check('the path of destruction shows a thumbnail only for painted Shadow cards', !!chips[0].querySelector('img.tchip-art') && !chips[1].querySelector('img.tchip-art'));
+      check('the path uses original Shadow illustrations and themed fallback paintings', !!chips[0].querySelector('img.tchip-art') && !!chips[1].querySelector('img.path-paint'));
+      click(chips[1].querySelector('button'));
+      check('an old path entry opens its report', /Calm/.test($('modalCard').innerText));
+      click($('modalCard').querySelector('[data-step="-1"]'));
+      check('earlier reports can be inspected', /Treachery/.test($('modalCard').innerText));
+      click($('modalCard').querySelector('[data-close]'));
+      check('the ledger closes without changing the turn', $('modal').hidden && H.game === g);
+      const card = $('hand').querySelector('.card');
+      if (card) {
+        card.dispatchEvent(new KeyboardEvent('keydown',{key:'i',bubbles:true}));
+        check('the hand opens a painted card and its pair power', !!$('modalCard').querySelector('.inspect-hand img'));
+        click($('modalCard').querySelector('[data-return]'));
+      }
       g.trail = saved; H.renderTrail(g);
     }
     check('log shows entries', $('log').children.length > 3);
@@ -628,6 +640,8 @@
       check('defeat darkens the walls', window.CitadelTable.update(board,score,null,true) === 'fallen');
       H.startFrom(original);
     }
+    check('defender portraits expose their condition', !!document.querySelector('#activePanel .portrait[data-condition]'));
+    check('quest scenes receive their progress and lighting profile', H.mw.wins.every(w=>!w.live || (w.live.el.dataset.milestone != null && w.live.fx.scene===w.qid)));
     // board ambience
     {
       const st = document.getElementById('stage');

@@ -574,6 +574,43 @@ test('reinforcements can overrun the walls before the Shadow draw', () => {
   eq(C.siegeInterval({difficulty:'easy'}),0);
 });
 
+test('the path records actual outcomes, including wards, capped siege and stolen cards', () => {
+  const s = fresh(82,5);
+  s.ward = 1; s.traitorHuman = true; s.plot = null;
+  s.shadowDeck = ['siege2','whisper','wound'];
+  C.endTurn(s);
+  const wound = s.trail.at(-1);
+  eq(wound.effect,'Ward spent'); eq(wound.turn,s.turn);
+  ok(wound.detail.includes('ward shatters'));
+  s.party[2].hand = [];
+  C.endTurn(s); eq(s.trail.at(-1).effect,'+1 siege');
+  s.siege = 11;
+  C.endTurn(s); eq(s.trail.at(-1).effect,'+1 siege');
+  eq(JSON.stringify(C.redact(s,0).trail),JSON.stringify(s.trail));
+});
+test('the path separates Charge from quest relief and does not invent a removed engine', () => {
+  for (const siege of [0,1,2]) {
+    const s = fresh(12,5), p = s.party[0];
+    p.loc = 0; s.siege = siege;
+    s.quests[0].progress = s.quests[0].needed - 1;
+    p.hand = [{id:901,suit:'blade'},{id:902,suit:'blade'}];
+    ok(C.contribute(s,[901,902]).ok);
+    eq(s.trail.at(-2).effect, siege ? '−1 siege' : 'No engines');
+    eq(s.trail.at(-1).type,'complete');
+    eq(s.trail.at(-1).detail.includes('engine was removed'),siege===2);
+  }
+});
+test('a hidden plot leaves the path untouched until it springs', () => {
+  const s = fresh(45,5); s.active=s.traitor; s.traitorHuman=true; s.plot=null;
+  s.shadowDeck = Array(10).fill('calm');
+  const n=s.trail.length;
+  ok(C.sabotageAction(s,C.CITADEL).ok);
+  eq(s.trail.length,n);
+  for (let i=0;i<5 && s.plot;i++) C.endTurn(s);
+  const entry=s.trail.find(e=>e.type==='sabotage');
+  ok(entry && entry.effect==='+1 siege'); ok(!('laid' in entry));
+});
+
 // ---------- bot simulation: balance check ----------
 function bot(s) {
   let guard = 0;

@@ -106,6 +106,7 @@
 
   class Fx {
     constructor(canvas, id) {
+      this.scene = id;
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
       this.profile = PROFILES[id] || PROFILES.default;
@@ -146,6 +147,7 @@
       const c = this.ctx, w = this.w, h = this.h;
       c.clearRect(0, 0, w, h);
       this.t += dt;
+      root.CitadelScene?.paint(this,c,w,h);
       const all = this.storm ? this.layers.concat([this.storm]) : this.layers;
       all.forEach(l => {
         if (!l.ready) { l.parts.forEach(p => l.L.init(p, w, h, true)); l.ready = true; }
@@ -166,7 +168,7 @@
   }
 
   // The game's motion setting can override the system preference at any time.
-  function setReduced(on) { reduced = !!on; if (reduced) stop(); else if (active.size) start(); }
+  function setReduced(on) { reduced = !!on; if (reduced) { stop(); active.forEach(f => f.ctx.clearRect(0,0,f.w,f.h)); } else if (active.size) start(); }
 
   root.CitadelFx = { create: (canvas, id) => new Fx(canvas, id), PROFILES, setReduced, isReduced: () => reduced };
 })(typeof window !== 'undefined' ? window : globalThis);

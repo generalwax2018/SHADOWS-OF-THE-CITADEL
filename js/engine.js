@@ -378,7 +378,12 @@
     if (!s.plot || s.over || s.turn < s.plot.at) return;
     const { target, laid } = s.plot;
     s.plot = null;
+    const before = s.rumors.length, start = s.log.length;
     sabotage(s, target, laid);
+    if (s.rumors.length > before) {
+      const blow = s.incidents[before].blow;
+      recordEvent(s, 'sabotage', blow.split(' · ').pop().replace(' siege engine',' siege'), s.log.slice(start).map(l => l.text).join(' '));
+    }
     checkEnd(s);
   }
 
@@ -435,6 +440,15 @@
     }
   }
 
+  // Only resolved public outcomes belong on the path. Never record a pending plot.
+  function recordEvent(s, type, effect, detail, quest) {
+    if (!s.trail) return;
+    const event = { r:s.round, turn:s.turn, type, effect, detail };
+    if (quest) event.quest = quest;
+    s.trail.push(event);
+    return event;
+  }
+
   function drawShadow(s) {
     if (s.shadowDeck.length === 0) {
       s.shadowDeck = shuffle(s, s.shadowDiscard.splice(0));
@@ -445,12 +459,37 @@
     s.lastShadow = type;
     if (s.dispel) {                                    // the Mage-Knight's Unmake: this card is drawn and does nothing
       s.dispel = false;
-      if (s.trail) s.trail.push({ r: s.round, type: 'dispelled' });
+      recordEvent(s, 'dispelled', SHADOW_NAME[type] + ' blocked', 'The Mage-Knight cancelled this card before it could take effect.');
       say(s, `Shadow: ${SHADOW_NAME[type] || type}, but the Mage-Knight's working unmakes it. Nothing happens.`, 'win');
       return;
     }
-    if (s.trail) s.trail.push({ r: s.round, type });   // public history: the path of destruction
+    // Insert first so that a deadline lost to Dread follows the draw that caused it.
+    const entry = recordEvent(s, type);
+    const active = s.party[s.active], hp = active.hp, siege = s.siege, cards = active.hand.length;
+    const total = () => s.party.reduce((n,p) => n + p.hand.length,0);
+    const hands = total(), start = s.log.length, rumors = s.rumors.length;
+    const progress = s.quests.map(q => q?.progress || 0);
     resolveShadow(s, type);
+    if (!entry) return;
+    entry.detail = s.log.slice(start).map(l => l.text).join(' ');
+    const lost = progress.reduce((n,v,i) => n + Math.max(0,v-(s.quests[i]?.progress || 0)),0);
+    const engines = s.siege - siege;
+    if (engines) entry.effect = '+' + engines + ' siege';
+    else switch (type) {
+      case 'wound': entry.effect = !active.alive ? 'Defender fell' : hp === active.hp ? 'Ward spent' : '−1 health'; break;
+      case 'hand': entry.effect = rumors === s.rumors.length ? 'Plot stopped' : '−' + lost + ' progress'; break;
+      case 'eclipse': entry.effect = '−' + lost + ' progress'; break;
+      case 'gate': entry.effect = '+1 black sword'; break;
+      case 'dread': entry.effect = '−1 round each'; break;
+      case 'famine': {
+        const n = hands-total();
+        entry.effect = n === 1 ? '1 card lost' : n + ' cards lost';
+        break;
+      }
+      case 'whisper': entry.effect = '−1 card'; break;
+      case 'omen': entry.effect = '+' + (active.hand.length-cards) + ' cards'; break;
+      default: entry.effect = 'No harm';
+    }
   }
 
   const SHADOW_NAME = { siege1: 'Siege Engine', siege2: 'Full Assault', dread: 'Dread', wound: 'Arrow Storm', whisper: 'Whisper',
@@ -486,6 +525,7 @@
         if (s.siege <= 0) return fail('There are no siege engines to tear down.');
         if (p.hp <= 1) return fail('Too weak for that.');
         p.hp--;
+        recordEvent(s, 'warcry', '−' + Math.min(2,s.siege) + ' siege', d.name + ' spent one health to tear down siege engines.');
         addSiege(s, -2);
         say(s, `${d.name}: ${f.name}! Two siege engines are torn down (${p.hp}/${p.maxHp}).`, 'win');
         break;
@@ -522,7 +562,7 @@
     s.quests.forEach((q, slot) => {
       if (q && q.timer <= 0 && !s.over) {
         if (s.stats) s.stats.failed++;
-        if (s.trail) s.trail.push({ r: s.round, type: 'failed' });
+        recordEvent(s, 'failed', '+1 black sword', questDef(q.id).name + ' ran out of time. The defenders returned to the Citadel.', q.id);
         say(s, `${questDef(q.id).name} has failed! A black sword is seated.`, 'lose');
         s.party.forEach(p => { if (p.loc === slot) p.loc = CITADEL; });
         s.quests[slot] = null;
@@ -543,6 +583,7 @@
     const interval = siegeInterval(s);
     if (interval && s.turn % interval === 0) {
       addSiege(s, 1);
+      recordEvent(s, 'wave', '+1 siege', 'Enemy reinforcements reached the walls before the Shadow draw.');
       say(s, 'Reinforcements reach the walls. +1 siege engine.', 'lose');
       if (s.over) return;
     }
@@ -680,6 +721,7 @@
     const def = questDef(quest.id);
     say(s, `${defenderDef(p.id).name} advances ${def.name}: +${gain} (${Math.min(quest.progress, quest.needed)}/${quest.needed}).`, 'win');
     if (quest.mod === 'blessed' && powers.length) { quest.progress += powers.length; if (s.stats) s.stats.progress[idx] += powers.length; say(s, 'Blessed: +' + powers.length + ' progress for the pair.', 'win'); }
+    const siegeBefore = s.siege, wardsBefore = s.ward || 0;
     powers.forEach(su => {
       if (s.stats) s.stats.powers = (s.stats.powers || 0) + 1;
       const pw = POWERS[su];
@@ -689,7 +731,12 @@
       else if (su === 'boot') { say(s, `Boot pair, ${pw.name}: no action spent.`, 'win'); }
     });
 
+    for (const su of powers) {
+      const effect = { blade:s.siege < siegeBefore ? '−1 siege' : 'No engines', shield:s.ward > wardsBefore ? '+1 ward' : 'Wards full', scroll:'+1 round', boot:'Free play' }[su];
+      recordEvent(s, su, effect, defenderDef(p.id).name + ' triggered ' + POWERS[su].name + ' at ' + def.name + '. ' + effect + '.', def.id);
+    }
     if (quest.progress >= quest.needed) {
+      const relieved = s.siege > 0;
       const slot = p.loc;
       if (s.stats) s.stats.done++;
       say(s, `${def.name} is complete! A white sword is seated and the siege falls back.`, 'win');
@@ -698,7 +745,12 @@
       s.quests[slot] = null;
       dealQuest(s, slot);
       livingIdx(s).forEach(i => drawCards(s, i, quest.mod === 'rich' ? 2 : 1));   // each defender trims to the limit at the end of their own turn
+      const before = count(s,'white');
       addSword(s, 'white');
+      const result = count(s,'white') > before ? '+1 white sword' : 'Betrayal';
+      recordEvent(s, 'complete', result, def.name + ' was completed. ' +
+        (result === 'Betrayal' ? 'The Traitor turned the last white sword black.' : 'A white sword was seated.') +
+        (relieved ? ' One siege engine was removed.' : ''), def.id);
     }
     return { ok: true, gain };
   }
@@ -770,6 +822,7 @@
     const nm = defenderDef(p.id).name;
     if (total > roll) {
       addSiege(s, -1);
+      recordEvent(s, 'sortie', '−1 siege', nm + ' burned a siege engine on a sortie.');
       deed(s, 'sentinel', 'Burned a siege engine');
       if (s.stats) s.stats.sorties = (s.stats.sorties || 0) + 1;
       say(s, `Sortie! ${nm} rides out (${total} against ${roll}) and a siege engine burns.`, 'win');

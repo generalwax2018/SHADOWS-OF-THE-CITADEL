@@ -448,6 +448,7 @@
     const assets = opts.base || 'assets/';
     const box = root.document.createElement('div');
     box.className = 'lv lv-' + def.id;
+    root.CitadelScene?.prepare(box,def.id);
     let svg;
     if (def.img) {
       // The painted cards are cropped to their illustration (title and objective panel removed).
@@ -498,7 +499,8 @@
       applyProgress(el, p);
       box.style.setProperty('--p', p.toFixed(3));
       box.classList.toggle('urgent', !!q && q.timer <= 2);
-      if (fx) { fx.k = INTENSITY[def.id] ? INTENSITY[def.id](p) : 1; fx.setStorm(ctx.storm || 0); }
+      box.dataset.milestone = Math.min(4, Math.floor(p*4));
+      if (fx) { fx.progress = p; fx.k = INTENSITY[def.id] ? INTENSITY[def.id](p) : 1; fx.setStorm(ctx.storm || 0); }
       return p;
     }
     function flare() {

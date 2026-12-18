@@ -1,0 +1,130 @@
+/* A narrow illustrated record bound into the bottom of the war table. */
+.stage-wrap > .missions-title:has(#pathBook) { margin:0; }
+#pathBook { display:block; padding:6px 4px; border:0; background:none; font:small-caps bold 16px/1.02 Georgia,serif; color:#ebcc91; text-align:left; letter-spacing:.03em; }
+#pathBook small { display:block; color:#beae93; margin-top:5px; font:12px 'Segoe UI',sans-serif; letter-spacing:0; text-transform:none; }
+#pathBook:hover small { text-decoration:underline; color:#f4d297; }
+.stage-wrap #trail { gap:18px; min-width:0; padding:7px 9px; margin:6px 0 0; min-height:82px; border:1px solid #60432a; border-radius:4px; scrollbar-color:#856339 #18110c;
+  background:linear-gradient(90deg,#130f0adc,#27160fce),url('../assets/ui/table.webp') 50% 45% / cover; }
+#trail::before { display:none; }
+#trail .tchip { --trim:#d6ac6b; color:var(--trim); height:62px; padding:0; border:1px solid #735330; border-radius:3px; background:#17110b; box-shadow:inset 0 0 0 2px #21190f; outline:none; }
+#trail .calm { --trim:#bdcbd6; }
+#trail .ruin { --trim:#f4a47f; }
+#trail .aid { --trim:#b7cf9e; }
+#trail .tchip:not(.citadel)::after { content:""; pointer-events:none; position:absolute; width:18px; height:7px; top:calc(50% - 3px); left:calc(100% + 1px); background:linear-gradient(#62431d,#d59755,#6c451d); clip-path:polygon(0 36%,34% 36%,50% 0,66% 36%,100% 36%,100% 64%,66% 64%,50% 100%,34% 64%,0 64%); }
+#trail .last { border-color:var(--trim); box-shadow:0 0 9px #e3934c33,inset 0 0 16px #ffac5020; }
+#trail .last::after { background:#ffb257; animation:coal 3.5s ease-in-out infinite; }
+#trail .tchip button { display:flex; align-items:center; padding:3px 9px 3px 3px; text-align:left; border:0; color:inherit; gap:8px; background:none; height:100%; font-size:12px; }
+#trail .tchip button:hover { background:#e8c99512; }
+#trail .tchip img { display:block; width:42px; height:54px; margin:0; border-radius:2px; border:1px solid #61472c; object-fit:cover; }
+#trail .tchip span { display:grid; gap:1px; }
+#trail .tchip small { color:#cbb797; font:10px 'Segoe UI',sans-serif; text-transform:uppercase; letter-spacing:.08em; }
+#trail .tchip b { color:#f4e5c8; font:600 14px Georgia,serif; }
+#trail .tchip em { font:600 12px 'Segoe UI',sans-serif; }
+#trail .citadel { margin:0; min-width:85px; padding:5px; display:grid; align-content:end; gap:0; text-align:center; text-shadow:0 1px 3px #000;
+  background:linear-gradient(transparent,#100c08 82%),url('../assets/board.webp') 11% 7% / 420% auto; }
+#trail .citadel span { font-size:11px; color:#eed8ae; }
+#trail .tchip.fresh { animation:inscribe .62s ease-out both; }
+@keyframes inscribe { from { opacity:.35; transform:translateX(-9px); filter:sepia(.7); } }
+@keyframes coal { 50% { opacity:.57; } }
+.entry-art { position:relative; margin:-22px -22px 12px; height:clamp(145px,30vh,285px); display:flex; flex-direction:column; justify-content:end; padding:18px 22px; isolation:isolate; color:#f6e2b9; border-bottom:1px solid #a98951; }
+.entry-art img,.entry-art::after { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; }
+.entry-art::after { content:""; background:linear-gradient(transparent 16%,#110c09f7); z-index:-1; }
+.entry-art h2 { margin:6px 0 0; }
+.entry-nav { display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--edge); padding-top:12px; color:var(--muted); }
+@media(min-width:981px) {
+  html:not(.board-large) .stage-wrap { max-width:calc((100vh - 155px) * 1.48) !important; }
+}
+@media(max-width:980px) {
+  #pathBook { display:flex; align-items:center; gap:10px; margin:8px 0 0; }
+  #pathBook br { display:none; }
+  #pathBook small { margin:0; }
+  #trail { scroll-snap-type:x proximity; }
+  #trail .tchip { scroll-snap-align:end; }
+}
+
+/* Keep the painted subjects and fire sources aligned with the canvas. */
+.lv .lv-art { animation:none; background-position:50% var(--focus,48%); }
+.lv .lv-glow { opacity:calc(.025 + var(--p,0) * .23); }
+.lv .lv-art,.lv .lv-svg { transition:filter 1.25s ease; filter:brightness(calc(.93 + .25 * var(--p,0))) saturate(calc(.88 + .24 * var(--p,0))); }
+.lv.lv-bleed::after { box-shadow:inset 0 0 3cqw #0503019e; }
+.mwin .mwin-label { padding:3cqw 1.05cqw .8cqw; background:linear-gradient(transparent,#080604de 62%,#050402f2); }
+.mwin .mwin-label b { font-size:1.69cqw; }
+.mwin .mwin-bar { position:relative; height:.72cqw; background:#17120d; border-color:#816338; }
+.mwin .mwin-bar::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#997344c9 calc(25% - 1px) 25%); }
+.mwin.urgent .mwin-label span { color:#ffba90; }
+.mwin::after { content:""; position:absolute; inset:0; pointer-events:none; z-index:3; box-shadow:inset 0 0 0 1px #bb945148; }
+.mwin.advanced::after,.mwin.secured::after { animation:light-window 1s ease-out; }
+.mwin.lost::after,.mwin.setback::after { animation:dark-window 1s ease-out; }
+@keyframes light-window { 28% { box-shadow:inset 0 0 3.6cqw #ffca708c; background:#ffe4a21c; } }
+@keyframes dark-window { 32% { box-shadow:inset 0 0 4cqw #8e341cd6; background:#17070077; } }
+
+/* Inlaid suit edges. The printed title and illustration remain visible. */
+#hand { position:relative; perspective:950px; }
+#hand .card { --metal:#d6af6f; }
+#hand .suit-blade { --metal:#d18362; }
+#hand .suit-shield { --metal:#87b6d6; }
+#hand .suit-scroll { --metal:#bea4d7; }
+#hand .suit-boot { --metal:#98b78a; }
+#hand .card.art { border:1px solid var(--metal); box-shadow:inset 0 0 0 2px #100c0a,0 4px 7px #000b; }
+#hand .card.art::before { background:linear-gradient(112deg,transparent calc(var(--foil,-30%) - 18%),#ffdfa32b var(--foil,-30%),transparent calc(var(--foil,-30%) + 15%)),linear-gradient(to top,#070504,#090604a3 22%,transparent 46%); }
+#hand .card.selected { outline-color:#eac887; box-shadow:0 0 10px #e7bd703d; }
+#hand .card.paired { outline-color:var(--metal); }
+#hand .card.paired .ico { box-shadow:0 0 8px var(--metal); }
+.pair-thread { position:absolute; pointer-events:none; height:5px; z-index:3; background:var(--metal); clip-path:polygon(0 0,4% 40%,96% 40%,100% 0,100% 100%,96% 60%,4% 60%,0 100%); }
+.played-card { position:fixed; z-index:30; pointer-events:none; border:1px solid #ebc690; border-radius:5px; background:#19120d center/cover; box-shadow:0 8px 16px #0008; }
+.inspect-hand { display:flex; align-items:center; flex-wrap:wrap; gap:20px; }
+.inspect-hand img { width:min(210px,100%); border:1px solid var(--gold); border-radius:9px; margin:auto; }
+.inspect-hand div { flex:1 1 180px; }
+.inspect-hand small { color:var(--gold); }
+@media (hover:hover) {
+  html:not(.reduce-motion) #hand .card.art:hover { transform:translateY(-6px) rotateX(var(--lean,0deg)) rotateY(var(--tilt,0deg)) scale(1.045); }
+}
+.portrait[data-role] { position:relative; --trim:#bc9454; border:1px solid var(--trim); box-shadow:0 0 0 2px #100e09,inset 0 0 0 2px #624d2d; }
+.portrait:is([data-role="mage"],[data-role="elira"]) { --trim:#9cb6bc; }
+.portrait:is([data-role="berserker"],[data-role="cavalry"]) { --trim:#c48860; }
+.portrait[data-role] img { animation:none; filter:saturate(calc(1 - var(--wound)*.58)) brightness(calc(1 - var(--wound)*.23)); }
+.portrait[data-role]::before { content:""; position:absolute; inset:0; z-index:1; box-shadow:inset 0 0 14px #090704ac; border:3px double var(--trim); clip-path:polygon(0 0,22% 0,0 18%,0 82%,22% 100%,78% 100%,100% 82%,100% 18%,78% 0,100% 0,100% 100%,0 100%); pointer-events:none; }
+.portrait.charged::after { content:""; position:absolute; bottom:6px; left:calc(50% - 4px); width:7px; height:7px; transform:rotate(45deg); background:#ffe3a0; border:1px solid #795326; box-shadow:0 0 7px #ffc465; }
+.portrait[data-condition="critical"] { border-color:#bf6143; }
+.portrait[data-condition="stunned"] img { filter:sepia(.8) brightness(.72); }
+.portrait:is([data-condition="fallen"],[data-condition="exiled"]) img { filter:grayscale(1) brightness(.52); }
+.portrait[data-condition="traitor"] { border-color:#a54739; box-shadow:inset 0 0 15px #65172b,0 0 8px #8a3136; }
+.portrait[data-condition="traitor"] img { filter:sepia(.55) hue-rotate(304deg) brightness(.75); }
+.portrait.exposed img,.traitor-reveal .tr-face { animation:betrayal 1.3s ease-out; }
+@keyframes betrayal { from { filter:grayscale(1) brightness(.18); } 48% { filter:sepia(.7) hue-rotate(312deg); } }
+.pm .badge { z-index:2; }
+html.reduce-motion #hand .card.art { transform:none; }
+html.reduce-motion #hand .card.art::before { --foil:-30%; }
+
+
+.path-route { position:relative; flex:1 0 36px; height:12px; margin:0 -18px;
+  background:linear-gradient(#6e5232,#977449,#472f19) center/100% 2px no-repeat; }
+.path-route::before,.path-route::after { content:""; position:absolute; inset:0 0 50%;
+  background:repeating-linear-gradient(24deg,transparent 0 19px,#99744688 20px 21px,transparent 22px 39px);
+  mask-image:linear-gradient(transparent,#000); }
+.path-route::after { transform:scaleY(-1); inset:50% 0 0; }
+.path-route i { display:block; position:absolute; top:5px; height:2px; width:var(--advance);
+  background:linear-gradient(90deg,#993921,#f59a41); box-shadow:0 0 6px #f55c1b; transition:width .7s; }
+.path-route i::after { content:""; width:7px; height:7px; position:absolute; right:-3px; top:-3px; background:#f9d18b;
+  box-shadow:0 0 7px 2px #e3541c; transform:rotate(45deg); animation:coal 2.8s ease-in-out infinite; }
+#trail .last::after { display:none; }
+#trail .tchip button img { object-position:50% 50%; }
+#pathBook > span { display:block; }
+.entry-art img { object-position:center 48%; }
+.hand .card.paired.suit-blade .ico { animation:glint-edge 1s ease-out; }
+.hand .card.paired.suit-shield .ico { animation:ward-rise 1.1s ease-out; }
+.hand .card.paired.suit-scroll .ico { animation:ink-light 1.1s ease-out; }
+.hand .card.paired.suit-boot .ico { animation:swift-wind .8s ease-out; }
+@keyframes glint-edge { 40% { filter:brightness(1.7); box-shadow:0 0 10px #d78144; } }
+@keyframes ward-rise { 42% { box-shadow:0 0 0 4px #8fb2d472,0 0 0 6px #6f99bb45; } }
+@keyframes ink-light { 45% { filter:drop-shadow(0 -5px 3px #cca4f3); } }
+@keyframes swift-wind { 40% { box-shadow:-6px 1px 4px #a6bf8b99,-12px 1px 7px #849c6a60; } }
+@media(max-width:540px) {
+  #pathBook span { white-space:nowrap; }
+  #trail .tchip button { gap:5px; padding-right:6px; }
+  #trail .tchip img { width:35px; }
+  #trail .tchip b { font-size:13px; }
+  #trail .citadel { min-width:69px; }
+  .path-route { flex-basis:21px; }
+  .inspect-hand img { width:min(185px,68vw); }
+}

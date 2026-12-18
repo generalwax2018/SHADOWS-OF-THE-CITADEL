@@ -214,7 +214,11 @@ win/loss record is kept per difficulty.
 `1`-`9` select a card, `P` or `Enter` play, `G` gather, `R` rest, `H` hint, `U` undo, `E` end turn.
 
 ### Card draws and the path of destruction
-Cards fly out of their decks: the Shadow card flies from the Shadow deck and flips open, and supplies fly from the Gather button into your hand. Below the board, the **Path of destruction** lists every Shadow card drawn so far (and every lost quest) as a trail of glowing chips that ends at the Citadel, so the whole table can see how the ruin is spreading. Reduced motion turns the flights off.
+The **Path of Destruction** below the board shows the latest 24 events, including Shadow draws, resolved sabotage, reinforcements, quest outcomes, successful sorties and paired suit powers. Select a painting to see its actual consequence. Use **Earlier** and **Later** to browse the full history, including events that have scrolled off the strip. The ember on the line to the Citadel tracks the current siege count. Older saves can show a general description for events recorded before this update.
+
+Hold a hand card, right-click it or focus it and press **I** to inspect the painting and its pair power. A gold diamond on a defender's portrait marks an unused feat on a standing, unstunned defender. Each feat still has its usual requirements.
+
+Quest scenes frame the action in each painting. Look for the line of beacon fires, light from the forge, the scouts' lantern and moonlight moving on the water. Quarter marks on the bar show progress even with **Reduce motion** enabled.
 
 ### The chronicle
 Major events appear as a large card in the middle of the board, with an icon, a title and a plain description, then
@@ -305,6 +309,8 @@ Every game has a seed. Enter one on the setup screen, or share a link like `inde
 | `js/war-table.js`, `css/war-table.css`, `js/ambience.js` | sword wheel, board phases, lighting, smoke and fire |
 | `js/board.js`, `js/campaign.js` | board tokens, siege clock and campaign progression |
 | `js/rules.js`, `js/decisions.js`, `js/inquest.js` | rules, accusations, plot choices, testimony, oaths and endgame reconstruction |
+| `js/path.js`, `js/regalia.js`, `css/chronicle.css` | event history, hand interactions and portrait states |
+| `js/scene-light.js` | scene lighting and environmental motion aligned to the paintings |
 | `js/missions.js` | mission card art and live scenes: the paintings, plus generated animated SVG scenes driven by progress |
 | `js/fx.js` | weather and atmosphere particles (rain, snow, embers, sparks, fog, motes) for the mission windows |
 | `js/sound.js` | synthesized sound effects and ambience (Web Audio, no audio files) |

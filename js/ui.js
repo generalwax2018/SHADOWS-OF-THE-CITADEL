@@ -31,7 +31,7 @@
     html.classList.toggle('board-large', SET.board === 'large');
     if (window.CitadelFx && window.CitadelFx.setReduced) window.CitadelFx.setReduced(reduced);
     if (window.CitadelAmbience) window.CitadelAmbience.setReduced(reduced);
-    if (reduced) document.querySelectorAll('.traveller,.fireball').forEach(node => node.remove());
+    if (reduced) document.querySelectorAll('.traveller,.fireball,.played-card').forEach(node => node.remove());
     if (game && weather.kind) startRain();
     ui.autoExp = !!SET.autoView;
   }
@@ -120,32 +120,13 @@
   }
 
   // ---------- path of destruction + card flights ----------
-  // The trail lists every Shadow card drawn this game, so the whole table can see how the ruin is spreading.
-  const TRAIL_TONE = { dispelled: 'calm', calm: 'calm', omen: 'calm', famine: 'warn', eclipse: 'ruin', dread: 'warn', whisper: 'warn', wound: 'warn', hand: 'warn', siege1: 'ruin', siege2: 'ruin', gate: 'ruin', failed: 'ruin' };
-  const trailName = t => t === 'failed' ? ['Quest Lost', 'A quest ran out of time.'] : SHADOW_INFO[t];
-  function renderTrail(s) {
-    const box = $('trail');
-    if (!box) return;
-    const list = s.trail || [];
-    const known = ui.trailLen == null || list.length < ui.trailLen ? list.length : ui.trailLen;
-    box.innerHTML = '';
-    const show = list.slice(-24);
-    const offset = list.length - show.length;
-    if (!list.length) box.appendChild(el('span', 'trail-empty', 'Nothing yet. The first Shadow card is drawn at the start of a turn.'));
-    show.forEach((t, k) => {
-      const info = trailName(t.type) || [t.type, ''];
-      const fresh = offset + k >= known;
-      const thumb = shadowArt.byType[t.type];
-      const chip = el('span', `tchip ${TRAIL_TONE[t.type] || 'warn'}${fresh ? ' fresh' : ''}${offset + k === list.length - 1 ? ' last' : ''}${thumb ? ' has-art' : ''}`,
-        `<i>${t.r}</i>${thumb ? `<img class="tchip-art" src="${thumb}" alt="">` : ''}<b>${esc(info[0])}</b>`);
-      chip.setAttribute('role', 'listitem');
-      chip.title = `Round ${t.r}: ${info[0]}${info[1] ? ' - ' + info[1] : ''}`;
-      box.appendChild(chip);
-    });
-    box.appendChild(el('span', 'tchip citadel', '<b>The Citadel</b>'));
-    ui.trailLen = list.length;
-    box.scrollLeft = box.scrollWidth;
-  }
+  const TRAIL_TONE = { dispelled:'calm', calm:'calm', omen:'calm', eclipse:'ruin', siege1:'ruin', siege2:'ruin',
+    gate:'ruin', failed:'ruin', wave:'ruin', sabotage:'ruin', complete:'aid', sortie:'aid', warcry:'aid',
+    blade:'aid', boot:'aid', shield:'aid', scroll:'aid' };
+  const EVENTS = { failed:'Quest lost', complete:'Quest won', sabotage:'Sabotage', wave:'Reinforcements',
+    sortie:'Sortie', warcry:'Blood and Fire' };
+  const trailName = t => SHADOW_INFO[t] || [EVENTS[t] || C.POWERS[t]?.name || t,''];
+  function renderTrail(s) { historyPath.render(s,ui); }
 
   // A card-back ghost flies between two screen rects, then is removed. Returns the animation (or null).
   function fly(from, to, ms, delay, cls, then) {
@@ -415,6 +396,7 @@
       `<p class="feat-line${p.featUsed ? ' used' : ''}"><b>Feat:</b> ${esc(d.feat.name)}${p.featUsed ? ' (used)' : ''}. ${esc(d.feat.text)}</p>` +
       inquest.oathLine(s, online ? online.seat : s.active) +
       (peek ? `<div class="peek">Foresight: next Shadow is ${peekText[peek] || peek}.</div>` : '') + '</div>';
+    regalia.portrait($('activePanel'),s,s.active,ui.prev,reduced || ui.fast);
     $('activePanel').querySelector('.poster-link').onclick = () => openPoster(p.id, s.active);
 
     // hand
@@ -424,6 +406,7 @@
     ui.picked = ui.picked.filter(id => p.hand.some(c => c.id === id));
     const q = activeQuest();
     const def = q ? C.questDef(q.id) : null;
+    const paired = C.suitPowers(s,s.active,ui.picked);
     let dealt = 0;
     const gatherBtn = [...document.querySelectorAll('#actions button')].find(x => /^Gather/.test(x.textContent));
     const handBox = hand.getBoundingClientRect();
@@ -436,6 +419,7 @@
       if (face) { b.classList.add('art'); b.style.backgroundImage = `url('${face}')`; }
       b.setAttribute('aria-pressed', ui.picked.includes(c.id));
       b.disabled = !mine();
+      regalia.card(b,c,face,paired.includes(c.suit) && ui.picked.includes(c.id));
       b.addEventListener('click', () => toggleCard(c.id));
       hand.appendChild(b);
       if (!reduced && !ui.fast && ui.newCards && ui.newCards.has(c.id)) {
@@ -445,6 +429,7 @@
         Snd.play('draw');
       }
     });
+    regalia.connect(hand,paired);
     if (!p.hand.length) hand.appendChild(el('div', 'empty-note', 'No cards. Gather supplies to draw more.'));
     const overBy = p.hand.length - C.HAND_LIMIT;
     $('handHint').textContent = `${p.hand.length}/${C.HAND_LIMIT}` + (def ? ` - ${def.name} likes ${C.SUIT_LABEL[def.suit]}` : '');
@@ -455,7 +440,7 @@
     // suit powers: a rail that lights up for the pairs you hold, and brighter for the pairs you have selected
     const rail = $('powers');
     if (rail) {
-      const held = {}, picked = C.suitPowers(s, s.active, ui.picked);
+      const held = {}, picked = paired;
       p.hand.forEach(c => { held[c.suit] = (held[c.suit] || 0) + 1; });
       rail.innerHTML = '';
       C.SUITS.forEach(su => {
@@ -510,7 +495,7 @@
     s.quests.map((q, i) => [q ? q.timer : 99, i]).sort((a, b) => a[0] - b[0]).forEach(x => add(x[1]));
     return out.slice(0, 2);
   }
-  const stormLevel = s => (s.siege >= 8 ? 2 : s.siege >= 4 ? 1 : 0);
+  const stormLevel = s => s.over?.win ? 0 : s.siege >= 8 || C.count(s,"black") >= 4 ? 2 : s.siege >= 4 || C.count(s,"black") >= 2 ? 1 : 0;
 
   function renderWindows() {
     if (!Missions || !mw.wins.length) return;
@@ -524,9 +509,14 @@
         const old = w.live;
         if (old) {
           const oldName = C.questDef(w.qid).name;
-          if (newLines.some(l => l.text.indexOf(oldName + ' is complete') === 0)) old.flare();
-          old.el.classList.add('leaving');
-          setTimeout(() => { old.destroy(); old.el.remove(); }, 1050);
+          if (newLines.some(l => l.text.startsWith(oldName + ' is complete'))) {
+            old.flare(); retrigger(w.el,'secured',1100);
+          } else if (newLines.some(l => l.text.startsWith(oldName + ' has failed'))) retrigger(w.el,'lost',1100);
+          if (reduced) { old.destroy(); old.el.remove(); }
+          else {
+            old.el.classList.add('leaving');
+            setTimeout(() => { old.destroy(); old.el.remove(); }, 1050);
+          }
         }
         const lv = Missions.live(C.questDef(q.id));
         if (!fresh && !reduced) lv.el.classList.add('entering');
@@ -534,10 +524,19 @@
         if (!fresh && !reduced) setTimeout(() => lv.el.classList.remove('entering'), 1100);
         w.live = lv; w.qid = q.id;
       }
+      const prior = ui.prev?.quests[slot];
+      if (prior && prior.id === q.id && prior.progress !== q.progress)
+        retrigger(w.el,prior.progress < q.progress ? 'advanced' : 'setback',950);
       w.slot = slot;
       w.live.update(q, { storm: stormLevel(s) });
       const def = C.questDef(q.id), pct = Math.min(100, Math.round(q.progress / q.needed * 100));
-      w.label.innerHTML = `<b>${esc(def.name)}</b><span>${q.progress}/${q.needed} &middot; ${q.timer} rd</span><div class="mwin-bar"><i style="width:${pct}%"></i></div>`;
+      if (w.label.dataset.quest !== q.id) {
+        w.label.dataset.quest = q.id;
+        w.label.innerHTML = `<b>${esc(def.name)}</b><span></span><div class="mwin-bar"><i></i></div>`;
+      }
+      w.label.querySelector('span').textContent = q.progress + '/' + q.needed + ' · ' + q.timer + ' rd';
+      w.label.querySelector('i').style.width = pct + '%';
+      w.el.classList.toggle('urgent',q.timer<=2);
       w.tokens.innerHTML = '';
       s.party.forEach((p, k) => { if (p.loc === slot && p.alive && !p.exiled) { const t = el('span', 'mc-token' + (k === s.active ? ' active' : '')); t.style.backgroundImage = `url('${portraitUrl(k)}')`; t.title = playerLabel(k); w.tokens.appendChild(t); } });
       w.el.setAttribute('aria-label', `${def.name}: ${q.progress} of ${q.needed}. Open mission view.`);
@@ -1003,6 +1002,7 @@
       m.onclick = () => openPoster(p.id, i);
       m.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPoster(p.id, i); } };
       if (p.featUsed) m.classList.add('feat-spent');
+      regalia.portrait(m,s,i,ui.prev,reduced || ui.fast);
       box.appendChild(m);
     });
   }
@@ -1139,6 +1139,15 @@
   // Every rules action goes through here: offline it runs the engine, as host it runs the engine and
   // broadcasts, as a guest it asks the host and waits for the new state.
   function perform(name, ...args) {
+    const flight = !reduced && !ui.fast && regalia.capture(name,args,game,mw.wins);
+    const result = applyAction(name,...args);
+    if (flight && result?.ok) {
+      if (result.pending) ui.awaitFlight = {flight, ids:args[0], seat:game.active};
+      else flight();
+    }
+    return result;
+  }
+  function applyAction(name, ...args) {
     if (online) {
       if (!mine()) return { ok: false, msg: 'It is not your turn.' };
       return online.session.act(name, args);
@@ -1409,6 +1418,8 @@
       const chip = t.type === '__end'
         ? el('span', 'tchip last ' + (s.over.win ? 'citadel' : 'ruin'), `<b>${s.over.win ? 'The Citadel holds' : 'The Citadel falls'}</b>`)
         : el('span', 'tchip ' + (TRAIL_TONE[t.type] || 'warn'), `<i>${t.r}</i><b>${esc((trailName(t.type) || [t.type])[0])}</b>`);
+      if (t.detail) chip.title = t.detail;
+      if (t.effect) chip.appendChild(el('span','',esc(t.effect)));
       box.appendChild(chip);
       box.scrollLeft = box.scrollWidth;
     };
@@ -1979,6 +1990,9 @@
       });
       guest.on('state', view => {
         if (!online || online.session !== guest) return;
+        const pending = ui.awaitFlight;
+        ui.awaitFlight = null;
+        if (pending && !reduced && pending.ids.every(id => !view.party[pending.seat].hand.some(c=>c.id===id))) pending.flight();
         online.names = guest.names; game = view; render();
       });
       guest.on('result', m => { if (!m.ok) { flash(m.msg); Snd.play('deny'); } else if (m.msg) flash(m.msg, true); });
@@ -2016,6 +2030,8 @@
     return v.length ? v[card.id % v.length] : handArt[card.suit];
   }
   const shadowArt = { url: '', byType: {} };
+  const historyPath = window.CitadelPath({C,$,esc,openModal,closeModal,info:trailName,art:shadowArt,tone:TRAIL_TONE,state:()=>game});
+  const regalia = window.CitadelRegalia({C,$,esc,openModal,closeModal});
   if (Missions && Missions.resolveImage) {
     ['blade', 'shield', 'scroll', 'boot'].forEach(suit => {
       Missions.resolveImage('assets/cards/' + suit).then(f => { if (f) { handArt[suit] = f.url; if (game) render(); } });
@@ -2039,6 +2055,7 @@
   // ---------- boot ----------
   function startFrom(g) {
     clearTimeout(ui.endTimer);
+    ui.awaitFlight = null; ui.trailLen = null;
     game = g;
     ui.selectedSlot = null; ui.picked = []; ui.shownLog = 0; ui.prev = null; ui.endShown = false; ui.expKey = null; ui.undo = []; ui.coach = false; ui.rumorCount = null;
     closeExpedition(true);
