@@ -462,6 +462,7 @@
     }
     box.innerHTML = svg + '<canvas class="lv-fx"></canvas><div class="lv-tint"></div>';
     const el = box.querySelector('svg');
+    if(def.img) root.CitadelScene?.layers(box,def.id,assets+def.img+'.webp',true);
     const fx = root.CitadelFx ? root.CitadelFx.create(box.querySelector('canvas'), def.id) : null;
 
     if (!def.img) {
@@ -479,6 +480,7 @@
           box.insertBefore(art, el);
           box.insertBefore(glow, box.querySelector('canvas'));
           box.classList.add('lv-bleed');
+          root.CitadelScene?.layers(box,def.id,url,false);
           return;
         }
         const NS = 'http://www.w3.org/2000/svg', im = root.document.createElementNS(NS, 'image');

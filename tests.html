@@ -290,6 +290,24 @@ test('a free move and Charge beat a risky sortie', () => {
   ok(C.suitPowers(s,0,next.cards).includes('blade'));
 });
 
+test('Relief Ride protects an untouched deadline at zero actions', () => {
+  const s=fresh();
+  s.party[0].id='cavalry'; s.actionsLeft=0; s.quests[2].timer=1;
+  const h=C.suggest(s);
+  eq(h.type,'feat'); eq(h.arg,2);
+  ok(C.feat(s,h.arg).ok); eq(s.quests[2].timer,3);
+});
+test('supply a teammate who can use Charge before the next siege', () => {
+  const s=fresh();
+  s.party[0].id='shield'; s.siege=9; s.actionsLeft=1;
+  s.party[0].loc=s.party[1].loc=0;
+  s.party[0].hand=[{id:10,suit:'blade'}];
+  s.party[1].hand=[{id:11,suit:'blade'}];
+  s.quests.forEach(q=>q.progress=0);
+  const h=C.suggest(s);
+  eq(h.type,'give');eq(h.target,1);
+  ok(C.give(s,h.cards[0],h.target).ok);
+});
 test('suggest always returns a legal move (100 seeded games played only by hints)', () => {
   let steps = 0;
   for (let seed = 1; seed <= 100; seed++) {
@@ -306,6 +324,7 @@ test('suggest always returns a legal move (100 seeded games played only by hints
       else if (h.type === 'accuse') r = C.accuse(s, h.target);
       else if (h.type === 'tend') r = C.tend(s, h.cards, h.target);
       else if (h.type === 'sortie') r = C.sortie(s, h.cards);
+      else if (h.type === 'give') r = C.give(s, h.cards[0], h.target);
       else if (h.type === 'pressOn') r = C.pressOn(s);
       else if (h.type === 'feat') r = C.feat(s, h.arg);
       else r = C.endTurn(s);

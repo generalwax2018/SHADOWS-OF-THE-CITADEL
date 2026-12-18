@@ -1,0 +1,315 @@
+/* Painted table. All board locations are proportional to the artwork. */
+body { background:radial-gradient(ellipse at 15% 4%,#58442d,#241d16 38%,#100e0c 83%) fixed; }
+.stage { border:1px solid #423425; border-radius:1px; }
+.stage .board-img { aspect-ratio:1.49; height:auto; object-fit:fill; }
+html:not(.flat-table,.reduce-motion) .stage .board-img { transform:none; }
+#stage:is(.vigil,.peril) { border-width:1px; }
+#stage .vignette { opacity:.32; }
+#stage .citadel-spot { left:6.8%; width:31%; top:2%; height:29%; padding:0; border:0; background:none; text-align:center; }
+#stage .citadel-spot:hover { background:radial-gradient(ellipse,#eab05b18,transparent 72%); }
+#stage .spot-name { align-self:center; font:600 1.68cqw/1.15 'Segoe UI',sans-serif; text-transform:uppercase; letter-spacing:.015em; color:#fff1cf; padding:.5cqw 2.5cqw; text-shadow:0 1px 2px #000,0 0 4px #000; background:linear-gradient(90deg,transparent,#0a0805cf 19% 81%,transparent); }
+#stage #phaseName { display:block; margin:0; color:#efc88a; font:600 1.28cqw 'Segoe UI',sans-serif; }
+#stage #phaseName::before { content:'[ '; }
+#stage #phaseName::after { content:' ]'; }
+#stage #tokens-citadel { left:-19%; top:0; display:grid; grid-template-columns:repeat(2,auto); gap:.38cqw; }
+#tokens-citadel .token { width:3.45cqw; height:3.45cqw; }
+#shadowDeck { top:87%; left:21%; width:14%; height:5.5%; padding:0; transform:rotate(15deg); font:1.15cqw 'Segoe UI',sans-serif; text-transform:uppercase; color:#ffeed1; }
+#dial,#wheel { width:31.5%; left:-1%; top:46.25%; transform:scaleY(.66); }
+#studyWheel { top:46.25%; left:-1%; width:31.5%; aspect-ratio:1.515; }
+#dial { filter:none; }
+#dial .metalwork,.fitted #dial .forged,#wheel .socket { visibility:hidden; }
+#dial .dial-core { inset:39% 38%; transform:scaleY(1.19); background:radial-gradient(#2b2014,#090705); border-radius:50%; border:.23cqw ridge #a78754; box-shadow:0 0 0 .16cqw #0b0704,0 0 0 .26cqw #8e7149; }
+#dial .goals { display:none; }
+#dial .score { color:#fff0d3; font:600 2cqw Georgia,serif; text-shadow:0 1px 3px black; }
+#dial .score i { font-size:0; }
+#dial .score i::before { content:"·"; font-size:1.9cqw; }
+#dial #darkCount { color:#e2c5a7; text-shadow:none; }
+#stage.match-sword #dial .dial-core { box-shadow:0 0 .82cqw #f7c66c,inset 0 0 .5cqw #e3b14e; }
+/* Both original 1024 x 4096 paintings share this outline, including the wheel pommel.
+   Clipping at display time leaves the artist's source files intact. */
+.fitted .seat .steel { display:none; }
+.fitted .seat:is(.white,.black) .relic {
+  position:absolute; inset:-5% 0 auto 50%; width:93%; height:85%; margin-left:-46.5%;
+  background:url('../assets/silver.png') center/100% 100% no-repeat;
+  clip-path:polygon(47.5% 3.65%,52.8% 3.65%,53.6% 4.35%,57.5% 4.94%,61% 5.75%,62.9% 6.8%,63.2% 7.8%,62.6% 8.75%,60.4% 9.7%,56% 10.8%,56% 12%,56.8% 16%,57.7% 18.6%,58.6% 19.3%,58% 20.6%,58.7% 26.45%,58.4% 27.32%,66% 27.5%,75% 27.85%,83% 28.4%,90.4% 29.35%,89.2% 30.1%,86.1% 31.28%,82% 30.58%,77% 29.95%,72% 29.56%,66% 29.27%,61.35% 29.28%,60.7% 46%,59% 68%,57.5% 84%,56.55% 89.4%,55.3% 91.65%,53.7% 93.6%,52% 95.15%,50% 96.42%,48% 95.15%,46.3% 93.6%,44.7% 91.65%,43.45% 89.4%,42.5% 84%,41% 68%,39.3% 46%,38.65% 29.28%,34% 29.27%,28% 29.56%,23% 29.95%,18% 30.58%,13.9% 31.28%,10.8% 30.1%,9.6% 29.35%,17% 28.4%,25% 27.85%,34% 27.5%,41.6% 27.32%,41.3% 26.45%,42% 20.6%,41.4% 19.3%,42.3% 18.6%,43.2% 16%,44% 12%,44% 10.8%,39.6% 9.7%,37.4% 8.75%,36.8% 7.8%,37.1% 6.8%,39% 5.75%,42.5% 4.94%,46.4% 4.35%);
+}
+.fitted .seat.black .relic { background-image:url('../assets/black.png'); filter:brightness(.94) contrast(1.12); }
+.fitted .seat.white .relic { filter:brightness(1.17) contrast(1.17); }
+.fitted .seat .relic::after { content:''; position:absolute; inset:0; background:linear-gradient(114deg,transparent 37%,#fff3d970 45%,transparent 52%); background-size:180% 180%; background-position:calc(50% + var(--east,0)*40%) center; transition:background-position .24s; mix-blend-mode:overlay; }
+.fitted :is(#wheel,.study-seats) .seat:is(.white,.black) { filter:drop-shadow(.14cqw .36cqw .24cqw #000); }
+.fitted :is(#wheel,.study-seats) .seat.black { filter:drop-shadow(0 0 .22cqw #e66332) drop-shadow(.15cqw .24cqw .2cqw #010101); }
+.fitted .study-seats { z-index:1; }
+.fitted .wheel-study .dial-core { z-index:2; }
+html.fitted:not(.reduce-motion,.flat-table) .seat.pop .relic { animation:seat-relic .83s ease-out; }
+@keyframes seat-relic { from{ opacity:.3; transform:perspective(400px) translateY(-32%) rotateY(64deg) scale(1.6) } 65%{transform:translateY(2%)} to{transform:none} }
+/* Battery markers remain attached to the trebuchets. */
+#siegeRow { position:absolute; inset:0; width:auto; transform:none; pointer-events:none; display:block; }
+#siegeRow .siege-dot { position:absolute; left:var(--x); top:var(--y); translate:-50% -50%; width:2.72cqw; height:2.72cqw; opacity:.96; border:.23cqw ridge #997343; background:radial-gradient(#2a170e,#0b0806); box-shadow:0 .2cqw .45cqw #000; }
+.batteries { position:absolute; right:.3%; top:0; min-width:36%; padding:.72cqw 1.35cqw 1cqw 3cqw; text-align:right; text-transform:uppercase; font:600 1.05cqw 'Segoe UI',sans-serif; color:#e6d0a5; background:linear-gradient(#16130ff7,#0b0906d9); border:2px ridge #67523b; clip-path:polygon(0 0,100% 0,100% 100%,15% 100%,11% 50%,4% 50%); }
+#batteryCount::before { content:' · '; }
+#batteryLights { display:flex; gap:.39cqw; margin-top:.54cqw; justify-content:end; }
+#batteryLights i { display:block; position:relative; width:1.86cqw; aspect-ratio:1; background:#160e0b; border:.18cqw ridge #715134; }
+#stage :is(.siege-dot,#batteryLights i):not(.on)::after,#stage :is(.siege-dot,#batteryLights i):not(.on)::before { content:''; position:absolute; width:80%; height:10%; background:linear-gradient(#ce5540,#772515); top:45%; left:10%; transform:rotate(45deg); }
+#stage :is(.siege-dot,#batteryLights i):not(.on)::after { transform:rotate(-45deg); }
+#stage :is(.siege-dot,#batteryLights i).on { background:radial-gradient(#fffbd5 4%,#ffc254 35%,#983908 63%,#30180d 72%); border-color:#c7944e; box-shadow:0 0 .8cqw #ef8a38; }
+#siegeRow .siege-dot.on::before { background:radial-gradient(ellipse at 50% 80%,#ffc56263,transparent 65%); }
+/* The painted openings are trapezoids. Only the landscape is clipped. */
+#overlay .mwin { background:none; overflow:visible; box-shadow:none; border:0; }
+#overlay .mwin.top { left:63.45%; top:28.75%; width:31.2%; height:21.4%; --opening:polygon(0 0,89% 4%,100% 98%,2% 96%); }
+#overlay .mwin.bottom { left:64.2%; top:57.15%; width:35.8%; height:28%; --opening:polygon(0 0,89% 1%,100% 100%,2% 94%); }
+#overlay .mwin-stage,#overlay .mwin::after { position:absolute; inset:0; overflow:hidden; clip-path:var(--opening); }
+#overlay .mwin-label { position:absolute; left:4%; width:86%; top:-1.92cqw; bottom:auto; z-index:6; padding:.52cqw 1.6cqw; background:linear-gradient(#84603a,#ead3a8 16%,#d6b887 78%,#684420); clip-path:polygon(3% 0,97% 0,100% 50%,97% 100%,3% 100%,0 50%); display:flex; gap:.65cqw; align-items:center; justify-content:center; white-space:nowrap; }
+#overlay .mwin-label :is(b,span) { color:#21160d; font:700 1.19cqw/1.18 'Segoe UI',sans-serif; text-shadow:0 1px #ffebbf69; }
+#overlay .mwin-label b { text-transform:uppercase; }
+#overlay .mwin-label span { font-weight:600; }
+#overlay .mwin-label .mwin-bar { position:absolute; left:6%; right:6%; bottom:.12cqw; height:.3cqw; border:0; background:#795937; }
+#overlay .mwin.urgent .mwin-label { background:linear-gradient(#8a4021,#f0ce92 24%,#d5a16c 81%,#74311e); }
+#overlay .mwin-hint { top:auto; bottom:10%; right:8%; }
+#overlay .mwin-tokens { top:1.6cqw; left:2cqw; }
+#overlay .mwin .mc-token { width:3.7cqw; height:3.7cqw; }
+
+/* Seven mission plaques retain their real counts, timers and suit icons. */
+body.missions-on-board #boardMissions { inset:0; width:auto; pointer-events:none; }
+body.missions-on-board #missions { position:absolute; inset:0; display:block!important; pointer-events:none; }
+body.missions-on-board #missions .mslot,#slots .slot { position:absolute; margin:0; left:var(--x); top:var(--y); width:15.4%; height:calc(var(--h)*.82); translate:-50% -50%; pointer-events:auto; }
+body.missions-on-board #missions .mslot { height:calc(var(--h)*.80); }
+body.missions-on-board #missions .mslot:nth-child(-n+3) { height:6.95%; }
+body.missions-on-board #missions .mslot:nth-child(4) { height:8.1%; }
+body.missions-on-board #missions .mslot:nth-child(5) { height:9.2%; }
+body.missions-on-board #missions .mslot:nth-child(6) { height:10.5%; }
+body.missions-on-board #missions .mslot:nth-child(7) { height:11.6%; }
+body.missions-on-board #boardMissions #missions .mc { border:.29cqw ridge #9c794d; border-radius:.45cqw; box-shadow:0 .32cqw .58cqw #050403; background:#130e09; }
+body.missions-on-board #boardMissions #missions .mc:is(.selected,:hover,:focus-visible) { border-color:#f7cf7c; box-shadow:0 0 .9cqw #ffbf48,inset 0 0 .7cqw #ffbe52; }
+body.missions-on-board #boardMissions #missions .mc.urgent:not(.selected) { border-color:#be704a; }
+body.missions-on-board #boardMissions #missions .mc::after { background:linear-gradient(90deg,#0c0906f7,#0a0806cc 41%,#0b090628 84%),linear-gradient(0deg,#0a0706e0,transparent 80%); }
+body.missions-on-board #boardMissions #missions .mc-art { left:28%; }
+body.missions-on-board #boardMissions #missions .mc-name { font:500 1.23cqw/1.12 'Segoe UI',sans-serif; color:#fff5df; bottom:12%; left:5.5%; right:1%; text-shadow:0 1px 2px #000; }
+body.missions-on-board #boardMissions #missions .mc-bottom { position:absolute; inset:0; }
+body.missions-on-board #boardMissions #missions .mc-meta { position:absolute; inset:0; pointer-events:none; display:block; }
+body.missions-on-board #boardMissions #missions .mc-prog { position:absolute; left:5.5%; top:7%; color:#fff4d9; font:600 1.54cqw/1.1 'Segoe UI',sans-serif; }
+body.missions-on-board #boardMissions #missions .mc-top { right:3%; top:5%; gap:.18cqw; }
+body.missions-on-board #boardMissions #missions .mc-chip { min-width:1.55cqw; padding:0 .26cqw; border-radius:.2cqw; height:1.64cqw; background:#0b0806d9; font-size:1.08cqw; }
+body.missions-on-board #boardMissions #missions .mc-mod { order:-1; font-size:.91cqw; }
+body.missions-on-board #boardMissions #missions .mc-bar { position:absolute; left:4%; right:4%; bottom:2%; height:.24cqw; border:0; }
+body.missions-on-board #boardMissions #missions .mc-tokens { position:absolute; display:flex; left:0; top:0; transform:translateX(-82%); }
+body.missions-on-board #boardMissions #missions .mc:has(.mc-token) { overflow:visible; }
+body.missions-on-board #boardMissions #missions .mc-token { width:2.56cqw; height:2.56cqw; margin-left:-1cqw; }
+#slots .slot { background:#100d09be!important; border:1px solid #97754a; }
+#slots .slot.selected { border-color:#ffdfa1; }
+#slots .slot .qmeta { left:7%; top:43%; }
+/* Bound parchment with the watch on its right-hand end. */
+@media(min-width:981px) {
+  .layout { display:flex; justify-content:center; max-width:none; margin:0 auto; padding:6px 10px; gap:2px; align-items:flex-start; }
+  .layout .side { flex:0 0 clamp(324px,26vw,446px); }
+  html:not(.board-large) .stage-wrap { max-width:calc((100vh - 131px)*1.49)!important; }
+  .layout .stage-wrap { display:grid; flex:1 1 0; margin:0; position:relative; grid-template-columns:13% minmax(0,1fr) 17%; gap:0; background:linear-gradient(90deg,#ae8b65,#e6d0ae 10%,#ddc299 65%,#ecd9b8 93%,#b39268); box-shadow:0 8px 27px #000b; }
+  .stage-wrap .dispatch { display:contents; }
+  .stage-wrap>.stage { grid-row:1; }
+  .stage-wrap .missions-title { grid-area:2/1; }
+  .stage-wrap #trail { grid-area:2/2; }
+  .stage-wrap #watch { grid-area:2/3; width:100%; }
+  .stage-wrap .news { position:absolute; inset:auto 0 0; height:66px; pointer-events:none; z-index:8; }
+  .stage-wrap .news #forecast { display:none; }
+  .stage-wrap .news #banner.show { display:flex; justify-content:center; inset:auto 0 100%; margin:auto; width:max-content; padding:5px 22px; transform:none; background:linear-gradient(#332316,#130e0a); border:1px solid #aa8959; color:#ffe0a5; font:14px Georgia,serif; opacity:1; }
+  .stage-wrap .news:has(#shadowReveal.show,#chronicle:not(:empty)) { left:13%; right:17%; background:linear-gradient(96deg,#211912,#100d09); border:3px ridge #99754a; }
+  .stage-wrap .news:has(#banner.show) > :is(#chronicle,#shadowReveal) { right:0; }
+  .stage-wrap #trail { margin:0; min-height:66px; height:66px; border:0; background:none; box-shadow:none; padding:2px 5px; overflow-y:hidden; scrollbar-width:thin; align-items:center; }
+  .stage-wrap #trail .tchip { height:48px; }
+  #trail .tchip button { padding:2px 7px 2px 2px; gap:5px; }
+  #trail .tchip button img { height:41px; width:32px; }
+  #trail .tchip small { font-size:9px; }
+  #trail .tchip b { font-size:12px; }
+  #trail .tchip em { font-size:11px; }
+  #trail .tchip:not(.citadel)::after { background:#755435; }
+  #trail .citadel { background:none; min-width:76px; text-shadow:none; border:0; box-shadow:none; justify-content:center; align-content:center; text-align:left; }
+  #trail .citadel :is(b,span) { color:#25160d; }
+  #trail .citadel b { text-transform:uppercase; font:700 12px 'Segoe UI',sans-serif; }
+  #pathBook,#watch { padding:5px 8px; min-width:0; letter-spacing:0; box-shadow:none; background:none; border:0; }
+  #pathBook span,#watch b { font:700 clamp(11px,.93vw,15px)/1.05 'Segoe UI',sans-serif; text-transform:uppercase; color:#23170c; text-shadow:none; }
+  #pathBook small { display:none; }
+  #watch { text-align:left; border-left:1px solid #87674498; white-space:normal; }
+  #watch small,#watch.urgent small { font-size:11px; color:#3c2310; }
+  #watch.urgent b { color:#711e0b; }
+  #watch:hover,#pathBook:hover { background:#78522223; }
+}
+
+/* Embossed steel and leather side panels */
+.layout .side { gap:0; background:#100e0b; padding-right:0; scrollbar-width:thin; box-shadow:0 7px 26px #000b; }
+#watchKeeper { margin-bottom:0; }
+.side .panel { flex-shrink:0; padding:12px 16px; background:radial-gradient(ellipse at 38% 12%,#231f1b,#11110f 76%); position:relative; border:0; border-radius:0; box-shadow:inset 0 0 24px #000c; }
+.side .panel::after { content:''; position:absolute; inset:0; pointer-events:none; border:20px solid transparent; border-image:url(../assets/iron-frame.svg) 36 / 22px stretch; z-index:3; }
+.side .panel:not(:first-of-type)::before { content:''; pointer-events:none; position:absolute; top:-6px; left:calc(50% - 5px); width:9px; height:9px; background:radial-gradient(#b26c42,#31160b 39%,#7a6851 43%,#161514 73%); border:1px solid #544d42; transform:rotate(45deg); z-index:4; }
+.side .panel h2,.side #activePanel h3 { font:600 14px/1.15 'Segoe UI',sans-serif; color:#ebddbc; letter-spacing:.025em; text-transform:uppercase; margin:0 0 6px; }
+.side .panel h2 small { font-size:11px; color:#d4c1a3; }
+.side #activePanel { grid-template-columns:23% minmax(0,1fr); gap:11px; padding-block:15px; animation:none; }
+.side #activePanel h3 { font-size:clamp(16px,1.3vw,22px); margin-bottom:1px; grid-row:1; }
+#activePanel>div:last-child { display:grid; }
+#activePanel .portrait { width:100%; height:auto; aspect-ratio:2/3; border:2px ridge #b89362; }
+#activePanel .ap-title { color:#cbbda7; letter-spacing:.05em; font:11px 'Segoe UI',sans-serif; text-transform:uppercase; }
+#activePanel .hp { margin-block:5px 1px; }
+.side .hp i { width:14px; height:13px; border:0; border-radius:0; clip-path:polygon(50% 98%,7% 54%,1% 34%,5% 15%,18% 4%,34% 4%,50% 18%,66% 4%,82% 4%,95% 15%,99% 34%,93% 54%); background:radial-gradient(ellipse at 28% 24%,#ff9687,#b73631 34%,#700e14 80%); }
+.side .hp i.off { filter:grayscale(1) brightness(.44); }
+#activePanel :is(p,.oath,.peek) { font-size:clamp(11px,.88vw,14px); line-height:1.24; margin:3px 0 0; }
+#activePanel .oath { padding:3px 4px; background:none; }
+.side .panel:has(#hand) { background:radial-gradient(ellipse at 40% 60%,#482c1d,#251611 75%,#140e0c); }
+#hand { --span:clamp(66px,9.3vh,99px); grid-template-columns:repeat(var(--cards),minmax(0,var(--span))); gap:7px; min-height:0; margin:0; padding:7px 0 1px; }
+#hand.stocked { --span:clamp(55px,7.7vh,76px); row-gap:5px; }
+#hand .limit-note,#hand .empty-note { grid-column:1/-1; }
+#hand .card { width:100%; max-width:none; height:auto; aspect-ratio:2/3; border-radius:3px; flex:none; }
+#hand .card.art .suit-label { font-size:9px; }
+#hand .card.art .ico { bottom:16px; width:18px; height:18px; left:calc(50% - 9px); }
+#hand:has(.card:only-child)::after,#hand:has(.card:nth-child(2):last-child)::after { content:''; width:100%; aspect-ratio:2/3; background:#150b0878; border:1px solid #563b26; border-radius:3px; box-shadow:inset 0 1px 6px #000b; }
+#hand:has(.card:only-child)::after { box-shadow:inset 0 1px 6px #000b,calc(var(--span) + 7px) 0 #150b0878; }
+#powers { margin-top:5px; display:flex; gap:4px; justify-content:flex-start; flex-wrap:wrap; }
+#powers .pw { font-size:11px; padding:3px 5px; border-radius:3px; color:#f0d9b6; gap:3px; }
+#powers .pw:not(.ready) { opacity:.76; }
+#powers .ico { width:11px; height:11px; }
+#powers>:last-child { font-size:11px; margin-left:auto; padding:2px 4px; }
+#actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-flow:row dense; gap:5px; margin:0; }
+#actions button { min-height:31px; padding:5px 3px; font-size:clamp(11px,.88vw,14px); color:#ede8de; line-height:1.16; background:linear-gradient(#393836,#242526 45%,#161619); border-radius:3px; border:1px solid #59544c; box-shadow:inset 0 0 0 2px #0d0d0ead,inset 0 3px #bfb2a33b,0 1px #080706; text-shadow:0 1px 2px #060504; }
+#actions button.long-action { grid-column:span 2; }
+#actions button:disabled { opacity:.48; }
+#actions .feat-act:not(:disabled) { background:linear-gradient(#79461c,#392012); border-color:#956137; }
+#actions button:is(.primary:not(:disabled),.finish-turn) { background:linear-gradient(#85622e,#563a15 75%); border-color:#b58c58; }
+#actions button.finish-turn { grid-column:1/-1; font-weight:600; letter-spacing:.07em; text-transform:uppercase; color:#ffedbf; }
+#actions button:is(:hover:not(:disabled),.advised,.timely) { border-color:#ebc38b; box-shadow:inset 0 0 10px #d6a3414d,0 0 5px #e9af5444; }
+#actions .traitor-note { grid-column:1/-1; }
+#party { display:grid; grid-template-columns:repeat(var(--heroes),minmax(0,1fr)); gap:5px; }
+#party .pm { padding:0; border:0; box-shadow:none; background:none; text-align:center; }
+#party .pm .portrait { width:90%; height:auto; aspect-ratio:1; border:3px ridge #a88d62; border-radius:50%; margin:0 auto 5px; }
+#party .pm.active .portrait { border-color:#fbd695; box-shadow:0 0 7px #d2995b94; }
+#party .pm .portrait img { object-position:50% 15%; }
+#party .pm .nm { font-size:11px; font-weight:500; color:#e3d9c8; }
+#party .pm .where { font-size:10px; }
+#party .badge { top:auto; right:0; left:auto; bottom:100%; transform:translateY(90%); font-size:9px; }
+#party .active .badge { display:none; }
+#party .hp i { width:9px; height:9px; }
+.side .tabbar { margin:0 0 6px; gap:4px; }
+.side .tabbar button { border:0; padding:3px; font:600 12px 'Segoe UI',sans-serif; color:#a99c83; background:none; text-transform:uppercase; }
+.side .tabbar .sel { color:#f0dfb8; }
+@media(min-width:981px) and (max-height:825px) {
+  .side .panel { padding:10px 14px; }
+  .side #activePanel { padding-block:12px; }
+  .side .panel h2 { margin-bottom:4px; }
+  #actions button { min-height:28px; padding-block:4px; }
+  #actions { gap:4px; }
+  #powers { margin-top:3px; gap:2px; }
+}
+@media(max-width:980px) {
+  .side .panel { padding:16px; }
+  #actions button { min-height:42px; }
+}
+@media(max-width:620px) {
+  .batteries { min-width:50%;font-size:1.5cqw; }
+  #batteryLights i { width:2.6cqw; }
+  #overlay .mwin-label { left:-4%; width:103%; top:-2.5cqw; }
+  #overlay .mwin-label :is(b,span) { font-size:1.8cqw; }
+  #stage .spot-name { font-size:2.15cqw; }
+  #stage #phaseName { font-size:1.9cqw; }
+  #shadowDeck { font-size:1.6cqw; width:19%; left:19%; }
+  #slots .slot { height:6.4%; }
+}
+#siegeRow .siege-dot.on { position:absolute; }
+.fitted .seat:not(.white,.black) .relic { display:none; }
+body.missions-on-board #boardMissions #missions .mc-bottom { height:100%; align-self:stretch; }
+#boardMissions .mc-tokens:empty { display:none; }
+@media(min-width:981px) {
+  .layout .stage-wrap { top:0; }
+  html:not(.board-large) .stage-wrap { max-width:calc((100vh - 133px)*1.49)!important; }
+  .stage-wrap .stage { box-shadow:none; }
+  .side { max-height:calc(100vh - 62px); }
+}
+
+
+body.missions-on-board #boardMissions #missions .mc .mc-tokens { bottom:auto; left:0; top:0; transform:translate(-78%,-12%); }
+body.missions-on-board #boardMissions #missions .mc-tokens:has(:nth-child(3)) { display:grid; grid-template-columns:repeat(2,1.35cqw); row-gap:.08cqw; }
+body.missions-on-board #boardMissions #missions .mc-tokens:has(:nth-child(3)) .mc-token { width:1.82cqw; height:1.82cqw; }
+body.missions-on-board #boardMissions #missions .mc-mod { letter-spacing:0; padding:0 .19cqw; }
+body.missions-on-board #boardMissions #missions .mc-art { filter:brightness(1.34) saturate(1.16); }
+body.missions-on-board #boardMissions #missions .mc.selected::after { box-shadow:inset 0 0 1.05cqw #ffb03488; }
+#overlay .mwin-label span { letter-spacing:-.035em; }
+#overlay .mwin-label span::before { content:'· '; }
+#stage .siege-glow { top:18%; left:22%; width:20%; height:31%; }
+#hand:has(.card:only-child)::after { box-shadow:inset 0 1px 6px #000b,calc(var(--span) + 7px) 0 0 -1px #190d09,calc(var(--span) + 7px) 0 0 0 #563b26; }
+@media (min-width:981px) and (max-width:1180px) {
+  .layout .stage-wrap { grid-template-columns:16% minmax(0,1fr) 20%; }
+  .layout .side { flex-basis:312px; }
+  .side .panel { padding-inline:12px; }
+  #pathBook span,#watch b { font-size:10px; }
+  #stage .batteries { font-size:1.27cqw; }
+  #overlay .mwin-label :is(b,span) { font-size:1.3cqw; }
+  #overlay .mwin-label { width:95%; left:0; padding-inline:.65cqw; }
+  body.missions-on-board #boardMissions #missions .mc-name { font-size:1.36cqw; left:3%; letter-spacing:-.015em; }
+  #watch small { font-size:10px; }
+  #trail .citadel { min-width:64px; }
+  .side .tabbar button { font-size:11px; }
+}
+@media (max-width:980px) {
+  .layout .stage-wrap { top:0; }
+  #watch { min-width:0; }
+  #watch:not(.urgent) small { display:none; }
+  .side #activePanel { grid-template-columns:min(22%,90px) 1fr; }
+  #stage #tokens-citadel { left:-17%; }
+}
+
+/* Source frame bounds (50,82)–(1742,2158). Keep the dial and its inlays
+   in a single coordinate system when tilting or resizing the panel. */
+#modalCard:has(.walnut) {
+  width:min(100%,calc((100dvh - 32px)*.815),890px); max-width:none; max-height:none;
+  background:none; padding:0; border:0; overflow:visible; box-shadow:none;
+}
+.walnut {
+  position:relative; aspect-ratio:1692/2076; container-type:inline-size;
+  background:url('../assets/sword-wheel.png') center/105.91% 107.9% no-repeat;
+  box-shadow:0 12px 36px #000; color:#f7dfb7; text-shadow:0 1px 3px #090402;
+}
+#modalCard .walnut h2 {
+  position:absolute; inset:6% 0 auto; transform:translateY(-50%); margin:0;
+  font:bold 4.38cqw Georgia,serif; color:#f7deb1; letter-spacing:0;
+}
+.walnut .wheel-study {
+  position:absolute; width:83%; left:8.5%; top:10.4%; pointer-events:none;
+}
+.walnut .study-seats .seat {
+  inset:1.7% auto auto 43.7%; width:12.6%; height:48.3%; margin:0;
+  background:none; border:0; box-shadow:none; overflow:visible;
+}
+.fitted .walnut .seat:is(.white,.black) .relic { top:0; height:77%; width:100%; margin-left:-50%; }
+.walnut .seat:is(.white,.black)::after {
+  content:''; position:absolute; left:50%; top:5.55%; transform:translate(-50%,-50%);
+  width:18%; aspect-ratio:1; border-radius:50%; background:radial-gradient(#fff,#b8d5f2 50%,transparent 72%);
+  box-shadow:0 0 1.7cqw #bfddff;
+}
+.walnut .seat.black::after { background:radial-gradient(#ffdb92,#ae3b12 50%,transparent 72%); box-shadow:0 0 1.7cqw #ff712f; }
+.walnut .wheel-tally {
+  position:absolute; z-index:2; inset:37.9%; border-radius:50%; display:flex; justify-content:center;
+  align-items:center; background:radial-gradient(#281e15,#12100e 65%,#926639 70%); border:.3cqw solid #b79255;
+  box-shadow:inset 0 0 0 .4cqw #27170b,inset 0 0 0 .55cqw #9d7e4b;
+}
+.walnut .wheel-tally span { width:46%; font:small-caps bold 2.5cqw Georgia,serif; color:#e1f1ff; }
+.walnut .wheel-tally span+span { border-left:1px solid #997747; color:#ffbf82; }
+.walnut .wheel-tally b { display:block; font:bold 7.8cqw/1 Georgia,serif; text-shadow:0 0 2cqw #aacfff88; }
+.walnut .wheel-tally span+span b { text-shadow:0 0 2cqw #ff662288; }
+#modalCard .walnut p { position:absolute; inset:80% 6% auto; margin:0; color:#f9e8ce; font:clamp(11px,2.8cqw,20px)/1.3 Georgia,serif; }
+.walnut button {
+  position:absolute; bottom:5%; left:30%; width:40%; height:6.5%; padding:0;
+  border:.6cqw ridge #b89762; border-radius:1cqw; color:#f7deb1;
+  background:linear-gradient(#403527,#181412 65%,#292015); box-shadow:0 .45cqw 1.2cqw #090603,inset 0 0 0 .35cqw #100c09;
+  font:bold 3.15cqw Georgia,serif;
+}
+.walnut button:hover { filter:brightness(1.4); }
+html:not(.reduce-motion,.flat-table) .walnut { transition:transform .18s ease-out; }
+html:not(.reduce-motion,.flat-table) .walnut .seat .relic { animation:seat-relic .56s ease-out; }
+@container (max-width:360px) {
+  #modalCard .walnut p { top:79.2%; font-size:3.25cqw; }
+  .walnut button { bottom:3%; height:7.5%; font-size:3.8cqw; }
+}
+.walnut::before,.walnut::after {
+  content:''; position:absolute; top:73.1%; left:14.2%; transform:translate(-50%,-50%);
+  width:6.65%; aspect-ratio:1; border-radius:50%;
+  background:url('../assets/sword-wheel.png') 13.93% 16.64% / 1593% 1991%;
+  box-shadow:0 0 2cqw #d4e9ff66;
+}
+.walnut::after { left:85.75%; background-position:86.02% 16.64%; box-shadow:0 0 2cqw #ff962988; }
+.walnut [data-score^="7-"] .wheel-tally { box-shadow:0 0 5cqw #def4ff; }
+.walnut [data-score$="-6"] .wheel-tally { box-shadow:0 0 5cqw #fc631d; }

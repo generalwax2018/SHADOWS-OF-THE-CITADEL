@@ -377,3 +377,9 @@ The same suites run on every push through GitHub Actions (.github/workflows/test
 - **Sound** is synthesized in the browser at run time; there are no audio files.
 - The game is an original design. It is a co-operative game with a hidden traitor, a family of designs that long predates
   it, but its rules, names, art and text are its own.
+
+## The living war table
+
+Select the sword wheel to examine its blades. Move the pointer across the wheel to change the reflected light. Table detail in Settings offers Balanced 3D, Fine 3D with continuous reflections, and Classic for the original engraved wheel. The renderer uses local WebGL meshes, with a software renderer for devices without WebGL. Reduce motion keeps the scene still. The game's paintings, materials and effects work offline.
+
+Quest windows show weather and changing light as progress grows. Spent quest spaces remember whether their last mission was lost or secured. The Path links related events from a single turn. All these effects follow public game state and do not change the rules.

@@ -5,6 +5,7 @@ window.CitadelBoard = function ({ $, C, ui, el, esc, suitIcon, portraitUrl, play
     const t = el('span', 'token' + (i === game.active ? ' active' : '') + (!p.alive ? ' fallen' : ''));
     t.style.backgroundImage = `url('${portraitUrl(i)}')`;
     t.dataset.i = i;
+    t.classList.toggle('bloodied',p.hp<=1);
     t.title = playerLabel(i);
     return t;
   }

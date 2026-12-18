@@ -39,7 +39,7 @@ window.CitadelTable = (() => {
     </svg>
     <div class="dial-core"><div class="score"><b id="lightCount"></b><i>✦</i><b id="darkCount"></b></div><div class="goals"><span>of 7</span><span>of 6</span></div></div>
     <div class="resonance"></div>`;
-    byId('wheel').innerHTML = sequence(count,i=>`<span class="seat" style="--angle:${i*360/count}deg"><span class="socket"></span>${blade}</span>`);
+    byId('wheel').innerHTML = sequence(count,i=>`<span class="seat" style="--angle:${i*360/count}deg"><span class="socket"></span>${blade}<span class="relic"></span></span>`);
   }
 
   // One arc on an incoming wave. The projectile never represents a second hit.

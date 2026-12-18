@@ -1,0 +1,103 @@
+/* Keep interaction targets fixed while their contents catch the light. */
+#studyWheel {
+  position:absolute; inset:43.6% auto auto .35%; width:29.6%; height:auto; aspect-ratio:1.25;
+  background:none; border:0; border-radius:50%; padding:0; cursor:zoom-in; box-shadow:none;
+}
+#studyWheel:focus-visible { outline:2px solid #ffe4ae; }
+.forged { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.cast .steel { visibility:hidden; }
+.cast .forged { filter:drop-shadow(0 2px 1px #000b); }
+.stage:not(.cast) .forged { display:none; }
+.study-seats { position:absolute; inset:0; pointer-events:none; }
+.study-seats .seat {
+  position:absolute; inset:5.6% auto auto 44.25%; width:11.5%; height:44.4%;
+  transform-origin:50% 100%; transform:rotate(var(--angle)); border:0; box-shadow:none; background:none;
+}
+.wheel-study { width:min(100%,58vh); aspect-ratio:1; margin:auto; position:relative; container-type:inline-size; }
+.wheel-study .dial-core { transform:none; }
+.wheel-study .score { font-size:8cqw; gap:1.4cqw; }
+.wheel-study .score i { font-size:4cqw; }
+.wheel-study .goals { font-size:3.4cqw; }
+.study-dark { color:#ff957a; }
+.wheel-study .socket { border-width:.46cqw; }
+.modal-card:has(.wheel-study) { background:radial-gradient(ellipse at 50% 42%,#422d1d,#130e0a 70%); text-align:center; }
+.match-sword .next .socket { outline:1px solid #ffedbc; outline-offset:.34cqw; background:radial-gradient(#fff1c2,#674726 55%,#2b1d11); }
+
+/* Painted foregrounds sit above the moving valley haze and below weather. */
+.near-plane,.valley-mist { position:absolute; pointer-events:none; }
+.near-plane { width:100%; aspect-ratio:2/3; background-size:100% 100%; top:var(--focus,50%); transform:translateY(calc(-1 * var(--focus,50%))); filter:brightness(calc(.93 + .25 * var(--p,0))) saturate(calc(.88 + .24 * var(--p,0))); }
+.near-plane.cropped { aspect-ratio:680/492; top:50%; transform:translateY(-50%); background-size:115.294% auto; background-position:50% 48.225%; }
+.valley-mist { inset:6% -20% 8%; opacity:.48; background:radial-gradient(ellipse 52% 16% at 42% 60%,#c3c3b852,transparent),radial-gradient(ellipse 36% 12% at 70% 47%,#a2aaaf45,transparent); }
+:is(.lv-archives,.lv-forge,.lv-gates) .valley-mist { filter:sepia(1); opacity:.32; }
+.lv[data-milestone="3"] .lv-tint { background:radial-gradient(ellipse at 52% 36%,#ffdb8321,transparent 58%); }
+.lv.urgent .valley-mist { opacity:.72; }
+.mwin:has(.lv[data-milestone="3"]) .mwin-bar { box-shadow:0 0 .7cqw #eec3727a; }
+.mwin .mwin-bar i { background:linear-gradient(180deg,#fae8c5,#b7803b 70%,#6c421e); }
+.mwin .mwin-label { text-shadow:0 2px 3px #030100,0 0 4px #030100; }
+.flat-table :is(.near-plane,.valley-mist),.reduce-motion :is(.near-plane,.valley-mist) { display:none; }
+#missions .mslot.empty { background-position:50% 42%; }
+#missions .mslot.empty[data-end="failed"] { background-image:linear-gradient(#17080499,#120c09db),var(--remnant); border-color:#77432e; }
+#missions .mslot.empty[data-end="complete"] { background-image:linear-gradient(#18130d9e,#140e07d9),var(--remnant); }
+#missions .mslot.empty[data-end="complete"]::before { content:'Secured'; color:#edcf8d; }
+#missions .mslot.empty[data-end="failed"]::before { content:'Lost'; color:#eda07b; }
+#missions .mslot.empty::before { text-shadow:0 2px 3px black; }
+#trail .tchip { box-shadow:inset 0 1px #e7c38544,inset 0 -3px #030201,0 2px 0 #090604,0 3px 0 #59412c; }
+#trail .tchip.linked::after { height:10px; top:42%; background:linear-gradient(#806044,#ffd585,#876344); }
+#trail .tchip.betrayal { border-color:#b44d31; background:linear-gradient(116deg,#301612,#1c0f0c); }
+#trail .tchip.ruined { background:linear-gradient(125deg,#30170d,#120e0b); }
+#trail .citadel { border-bottom:3px ridge #a57848; box-shadow:inset 0 -20px 16px #090400a1,0 3px 6px #030201; }
+#trail .path-route { min-width:42px; }
+#trail .path-route i { box-shadow:0 0 5px #f28531; }
+#tokens-citadel .token,.mwin-tokens .mc-token,#missions .mc-token {
+  box-shadow:inset 0 0 0 .15cqw #170d08, inset 0 -.42cqw .62cqw #050302ac,0 .16cqw #b08c51,0 .37cqw #5c391e,0 .6cqw .48cqw #000c;
+}
+#tokens-citadel .token.active,.mwin-tokens .mc-token.active,#missions .mc-token.active {
+  box-shadow:inset 0 0 .5cqw #f1bf615e,0 .17cqw #d9b675,0 .39cqw #77502d,0 .61cqw .54cqw #010101,0 0 1cqw #ffe18e82;
+}
+#tokens-citadel .token.bloodied,.mc-token.bloodied { border-color:#cc7659; filter:sepia(.32); }
+#tokens-citadel .token.fallen { transform:rotate(50deg) scaleY(.66); filter:grayscale(1) brightness(.48); }
+.hand .card.art:not(.selected) { border-bottom-width:2px; box-shadow:0 1px #937042,0 2px #4b3019,0 4px 8px #000a,inset 0 0 0 1px #0a0705; }
+.hand .card.art.selected { box-shadow:0 1px #ffe3ae,0 3px #72502a,0 8px 12px #000b,0 0 14px #e4ad557a; }
+.side { position:relative; }
+#watchKeeper { display:none; }
+@media(min-width:981px) {
+  .side { position:sticky; }
+  #watchKeeper { position:sticky; top:0; margin-bottom:-12px; display:flex; align-items:center; gap:10px; height:0; z-index:9; pointer-events:none; opacity:0; }
+  #watchKeeper.visible { opacity:1; }
+  #watchKeeper div { display:flex; align-items:center; padding:4px 12px; width:100%; height:42px; transform:translateY(21px); background:linear-gradient(105deg,#2c2016,#140e0a); border:1px solid #735537; box-shadow:0 3px 10px #0007; color:#f2d196; gap:10px; font:bold 14px Georgia,serif; }
+  #watchKeeper img { width:27px; height:32px; object-fit:cover; object-position:top; border:1px solid #9a723e; }
+  #watchKeeper small { margin-left:auto; color:#f1b698; font:13px 'Segoe UI',sans-serif; }
+}
+.commendation { color:#f3d798; font:15px Georgia,serif; }
+html:not(.flat-table,.reduce-motion) .wheel-study { transition:transform .24s ease; }
+html:not(.flat-table,.reduce-motion) .stage .board-img {
+  transform:scale(1.009) translate(calc(var(--east,0) * -.32%),calc(var(--south,0) * -.3%));
+  transition:transform .5s ease-out,filter 1.6s ease;
+}
+html:not(.flat-table,.reduce-motion) .stage .near-plane {
+  translate:calc(var(--east,0)*.61%) calc(var(--south,0)*.34%);
+  transition:translate .5s ease-out;
+}
+html:not(.flat-table,.reduce-motion) .valley-mist { animation:low-cloud 17s ease-in-out infinite alternate; }
+html:not(.flat-table,.reduce-motion) .mwin.lost .lv.leaving { animation:embers-out 1s ease-in forwards; }
+html:not(.flat-table,.reduce-motion) .mwin.secured .lv.leaving { animation:sunbreak 1s ease-out forwards; }
+html:not(.flat-table,.reduce-motion) #trail .tchip.fresh { animation:lay-down .64s cubic-bezier(.2,.78,.25,1) both; }
+html:not(.flat-table,.reduce-motion) #trail .path-route i { transition:width .84s; }
+html:not(.flat-table,.reduce-motion) #siegeRow .siege-dot.ignite { animation:approach .85s ease-out both; }
+html:not(.flat-table,.reduce-motion) .feat-act.timely { border-color:#f0ca87; box-shadow:inset 0 0 15px #f8b55540; }
+html:not(.flat-table,.reduce-motion) .service { animation:inscribe .6s ease-out; }
+@keyframes low-cloud { from { transform:translateX(-9%); } to { transform:translateX(12%); } }
+@keyframes approach { from { transform:translate(32%,-67%) scale(.62); opacity:.24; } 70% { transform:translate(0,5%); } }
+@keyframes lay-down { from { transform:perspective(330px) rotateX(45deg) translateY(-9px); opacity:0; } }
+@keyframes embers-out { 50% { filter:sepia(.75) brightness(.65); } to { opacity:0; transform:translateY(9%); filter:grayscale(1) brightness(.3); } }
+@keyframes sunbreak { 36% { filter:brightness(1.5) sepia(.3); } to { transform:scale(1.05); opacity:0; } }
+
+
+.lv-sea .near-plane { mask-image:linear-gradient(transparent 63%,black 79%); }
+.lv-sea .valley-mist { opacity:.27; }
+.wheel-study .metalwork g g path[opacity] { opacity:.28; }
+#dial .metalwork g g path[opacity] { opacity:.32; }
+#studyWheel:hover { box-shadow:inset 0 0 .68cqw #e8bc6e60; }
+html:not(.flat-table,.reduce-motion) .card.art.landed { animation:turn-face .38s ease-out; }
+@keyframes turn-face { from { transform:perspective(480px) rotateY(-84deg); filter:brightness(.6); } to { transform:perspective(480px) rotateY(0); filter:brightness(1); } }
+html:not(.flat-table,.reduce-motion) .folio .kv b { animation:inscribe .6s ease-out; }

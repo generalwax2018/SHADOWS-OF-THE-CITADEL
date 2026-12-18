@@ -225,6 +225,10 @@
       check('the volume label follows the slider', mb.querySelector('#setVolOut').textContent === '30%');
       fire(mb.querySelector('#setAmb'), false);
       check('ambience can be switched off', Snd.isAmbienceOn() === false);
+      fire(mb.querySelector('#setDetail'), 'classic');
+      check('Classic returns to the engraved wheel',html.classList.contains('flat-table') && !$('stage').classList.contains('cast'));
+      fire(mb.querySelector('#setDetail'), 'auto');
+      check('the 3D table restores its canvas',!html.classList.contains('flat-table') && !!$('dial').querySelector('canvas'));
       fire(mb.querySelector('#setMotion'), 'reduce');
       check('the Motion setting can force reduced motion', html.classList.contains('reduce-motion') && window.CitadelFx.isReduced());
       fire(mb.querySelector('#setMotion'), 'full');
@@ -631,6 +635,13 @@
       check('the opening wheel points to the next empty socket', stage.dataset.phase === 'watch' && $('wheel').children[0].classList.contains('next'));
       board.siege = 5; board.seats[0] = 'white'; H.render();
       check('the assault lights a blade and its score arc', stage.dataset.phase === 'assault' && $('lightArc').getAttribute('stroke-dasharray') === '1 8' && $('lightCount').textContent === '1');
+      $('studyWheel').click();
+      check('inspect the wheel without changing play', !!$('modalCard').querySelector('.wheel-study') && board.seats[0]==='white');
+      $('modalCard').querySelector('button').click();
+      check('return from the wheel', $('modal').hidden);
+      check('the battery rack tracks every siege position', $('batteryLights').children.length===C.SIEGE_MAX &&
+        $('batteryLights').querySelectorAll('.on').length===5 && $('siegeRow').querySelectorAll('.on').length===5);
+      check('the painted wheel reserves one image for each seat', $('wheel').querySelectorAll('.relic').length===C.SEATS);
       board.siege = 1; board.seats.fill('black',1,5); H.render();
       check('black swords alone can trigger a last stand', stage.dataset.phase === 'breach' && $('darkCount').textContent === '4' && stage.dataset.storm === '2');
       board.seats.fill(null); H.render();

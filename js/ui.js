@@ -14,7 +14,7 @@
 
   // ---------- settings (remembered in this browser) ----------
   const SETTINGS_KEY = 'citadel-settings-v1';
-  const SET_DEFAULTS = { volume: 0.7, ambience: true, motion: 'system', text: 'normal', autoView: false, cb: false, muster: true, board: 'fit' };
+  const SET_DEFAULTS = { volume: 0.7, ambience: true, motion: 'system', text: 'normal', autoView: false, cb: false, muster: true, board: 'fit', detail: 'auto' };
   const SET = Object.assign({}, SET_DEFAULTS);
   try { Object.assign(SET, JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}); } catch (e) { /* storage blocked or damaged: use defaults */ }
   function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SET)); } catch (e) { /* ignore */ } }
@@ -33,6 +33,7 @@
     if (window.CitadelAmbience) window.CitadelAmbience.setReduced(reduced);
     if (reduced) document.querySelectorAll('.traveller,.fireball,.played-card').forEach(node => node.remove());
     if (game && weather.kind) startRain();
+    window.CitadelDepth.configure(SET.detail,reduced);
     ui.autoExp = !!SET.autoView;
   }
   // ---------- crash guard ----------
@@ -94,26 +95,49 @@
   }
 
   // ---------- board geometry (percent of board image 800x537) ----------
-  const BOARD_W = 800, BOARD_H = 537;
-  // The painted board is a tilted view, so positions are measured in percent of the image (1168 x 784).
-  const SLOT_CENTERS = [28.1, 34.7, 42.7, 51.7, 61.0, 72.1, 84.8];   // vertical centre of each of the seven quest frames used
+
+  // Coordinates on the 1180 x 664 reference grid of the painted table.
+  const mounts = [[593,146,56],[591,188,57],[586,234,60],[580,285,65],
+                  [570,342,70],[567,406,79],[563,480,88],[557,565,100]];
+  const batteries = [[470,156],[455,182],[441,207],[426,233],[411,260],[387,288],
+                    [347,306],[310,322],[245,297],[281,267],[339,242],[382,211]];
+  function positions(node, [x,y,height]) {
+    node.style.setProperty('--x',x/11.8+'%');
+    node.style.setProperty('--y',y/6.64+'%');
+    if(height) node.style.setProperty('--h',height/6.64+'%');
+  }
+  // The painting has eight small recesses. Spread seven selectable quests
+  // across the full column and keep the lower entries slightly larger.
+  function questMount(i) {
+    const a=mounts[i],b=mounts[i+1];
+    return a.map((v,j)=>v+(b[j]-v)*i/(C.SLOTS-1));
+  }
   function buildStatic() {
     const row = $('siegeRow');
     row.innerHTML = '';
-    for (let i = 0; i < C.SIEGE_MAX; i++) row.appendChild(el('span', 'siege-dot'));
+    $('batteryLights').replaceChildren();
+    for (let i=0;i<C.SIEGE_MAX;i++) {
+      const mark=el('span','siege-dot');
+      positions(mark,batteries[i]);
+      row.appendChild(mark);
+      $('batteryLights').appendChild(el('i'));
+    }
 
     window.CitadelTable.build(C.SEATS);
+    $('studyWheel').onclick=()=>{
+      if (!ui.endTimer) window.CitadelDepth.inspect(openModal,closeModal);
+    };
 
     const slots = $('slots');
     slots.innerHTML = '';
-    SLOT_CENTERS.forEach((y, i) => {
+    for (let i=0; i<C.SLOTS; i++) {
       const b = el('button', 'slot');
       b.type = 'button';
-      b.style.top = (y - 3.4) + '%';
+      positions(b,questMount(i));
       b.dataset.slot = i;
       b.addEventListener('click', () => onSlot(i));
       slots.appendChild(b);
-    });
+    }
     const cit = $('citadelSpot');
     cit.onclick = () => { ui.selectedSlot = null; render(); };
     cit.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cit.click(); } };
@@ -273,6 +297,7 @@
     if (cur.over && !prev.over) { sfx(cur.win ? 'win' : 'lose'); }
     if (cur.black > prev.black) { sfx('black'); retrigger($('stage'), 'shake', 500); }
     if (cur.white > prev.white) { sfx('white'); }
+    if ((cur.white>prev.white || cur.black>prev.black) && !reduced && !ui.fast && SET.detail!=='classic') Snd.play('seat');
     if (cur.siege > prev.siege) { setTimeout(() => Snd.play('siege'), played ? 220 : 0); played = true; }
     if (cur.alive.some((a, i) => prev.alive[i] && !a)) { setTimeout(() => Snd.play('fall'), 120); played = true; retrigger($('hurt'), 'on', 700); }
     else if (cur.hp.some((h, i) => h < prev.hp[i])) { setTimeout(() => Snd.play('wound'), 60); played = true; retrigger($('hurt'), 'on', 600); }
@@ -344,6 +369,8 @@
     $('white').textContent = C.count(s, 'white');
     $('black').textContent = C.count(s, 'black');
     $('siege').textContent = s.siege;
+    $('batteryCount').textContent=(s.siege?'Bombarding Citadel':'At rest')+' · '+s.siege+'/'+C.SIEGE_MAX+' active';
+    Array.from($('batteryLights').children).forEach((n,i)=>n.classList.toggle('on',i<s.siege));
     $('black').parentNode.classList.toggle('warn', C.count(s, 'black') >= 4);
     $('siege').parentNode.classList.toggle('warn', s.siege >= 9);
 
@@ -353,7 +380,7 @@
       n.classList.toggle('black', s.seats[i] === 'black');
     });
     [...$('siegeRow').children].forEach((n, i) => n.classList.toggle('on', i < s.siege));
-    $('shadowDeck').textContent = `${s.shadowDeck.length} left`;
+    $('shadowDeck').textContent = `${s.shadowDeck.length} cards left`;
 
     const cur = snapshot(s);
     renderSlots(s);
@@ -362,6 +389,7 @@
     renderLog();
     renderWatch(s, cur);
     const phase = window.CitadelTable.update(s, cur, ui.prev, reduced || ui.fast);
+    window.CitadelDepth.update(s,cur,ui.prev,ui.fast);
     setWeather(phase, cur.weather);
     updateNetChip();
     flipTokens(before);
@@ -372,6 +400,7 @@
       ui.endShown = true;
       // let the final sword / siege animation land before the result dialog covers the board
       if (reduced || ui.fast) showEnd(); else ui.endTimer = setTimeout(() => {
+        ui.endTimer=null;
         if (game?.over && ui.endShown) showEnd();
       }, 1850);
     }
@@ -389,9 +418,21 @@
     return p.loc >= 0 ? game.quests[p.loc] : null;
   }
 
+  const sidePanel=document.querySelector('.side');
+  const keeper=document.createElement('div');
+  keeper.id='watchKeeper';
+  keeper.setAttribute('aria-hidden','true');
+  sidePanel.prepend(keeper);
+  function pinDefender() {
+    keeper.classList.toggle('visible',sidePanel.scrollTop>65);
+  }
+  sidePanel.addEventListener('scroll',pinDefender,{passive:true});
+
   function renderPanels() {
     const s = game, p = s.party[s.active], d = C.defenderDef(p.id);
 
+    keeper.innerHTML=`<div><img src="assets/${d.img}.webp" alt="">${esc(d.name)}<small>Health ${p.hp}/${p.maxHp}</small></div>`;
+    pinDefender();
     // active defender
     const peek = C.nextShadowPeek(s);
     const peekText = { siege1: 'a siege engine', siege2: 'a full assault', dread: 'dread', wound: 'an arrow', whisper: 'a whisper',
@@ -413,7 +454,8 @@
     // hand
     const hand = $('hand');
     hand.innerHTML = '';
-    hand.style.setProperty('--cols', Math.max(4, Math.min(7, p.hand.length)));   // cards grow to fill the row, up to 7 per row
+    hand.style.setProperty('--cards',p.hand.length>5?4:Math.max(3,p.hand.length));
+    hand.classList.toggle('stocked',p.hand.length>5);
     ui.picked = ui.picked.filter(id => p.hand.some(c => c.id === id));
     const q = activeQuest();
     const def = q ? C.questDef(q.id) : null;
@@ -441,6 +483,7 @@
       }
     });
     regalia.connect(hand,paired);
+    $('party').style.setProperty('--heroes',Math.min(5,s.party.length));
     if (!p.hand.length) hand.appendChild(el('div', 'empty-note', 'No cards. Gather supplies to draw more.'));
     const overBy = p.hand.length - C.HAND_LIMIT;
     $('handHint').textContent = `${p.hand.length}/${C.HAND_LIMIT}` + (def ? ` - ${def.name} likes ${C.SUIT_LABEL[def.suit]}` : '');
@@ -549,7 +592,7 @@
       w.label.querySelector('i').style.width = pct + '%';
       w.el.classList.toggle('urgent',q.timer<=2);
       w.tokens.innerHTML = '';
-      s.party.forEach((p, k) => { if (p.loc === slot && p.alive && !p.exiled) { const t = el('span', 'mc-token' + (k === s.active ? ' active' : '')); t.style.backgroundImage = `url('${portraitUrl(k)}')`; t.title = playerLabel(k); w.tokens.appendChild(t); } });
+      s.party.forEach((p, k) => { if (p.loc === slot && p.alive && !p.exiled) { const t = el('span', 'mc-token' + (k === s.active ? ' active' : '')); t.style.backgroundImage = `url('${portraitUrl(k)}')`; t.title = playerLabel(k); t.classList.toggle('bloodied',p.hp===1); w.tokens.appendChild(t); } });
       w.el.setAttribute('aria-label', `${def.name}: ${q.progress} of ${q.needed}. Open mission view.`);
     });
   }
@@ -661,6 +704,7 @@
     const newLines = s.log.slice(Math.min(ui.shownLog, s.log.length));
     s.quests.forEach((q, slot) => {
       const cell = box.children[slot];
+      positions(cell,questMount(slot));
       const card = [...cell.children].find(c => c.classList.contains('mc') && !c.classList.contains('leaving'));
       const key = q ? q.id : '';
       if (card && card.dataset.qid === key) { updateCard(card, q, slot); return; }
@@ -673,6 +717,19 @@
         else { leaveCard(card, won ? 'success' : 'fail'); delay = 750; }
       }
       cell.classList.toggle('empty', !q);
+      const retired=!q && s.retired?.[slot];
+      if(retired) {
+        cell.dataset.end=retired.end;
+        const name=C.questDef(retired.id).name;
+        cell.title=name+(retired.end==='failed'?' was lost':' was secured');
+        cell.setAttribute('aria-label',cell.title);
+        cell.style.setProperty('--remnant','url("'+historyPath.picture({quest:retired.id})+'")');
+      } else {
+        delete cell.dataset.end;
+        cell.removeAttribute('aria-label');
+        cell.removeAttribute('title');
+        cell.style.removeProperty('--remnant');
+      }
       if (q) {
         const nc = buildCard(q, slot);
         if (!fresh && !reduced) { nc.classList.add('entering'); nc.style.animationDelay = delay + 'ms'; setTimeout(() => nc.classList.remove('entering'), delay + 900); }
@@ -749,6 +806,7 @@
       t.style.backgroundImage = `url('${portraitUrl(i)}')`;
       t.title = playerLabel(i);
       t.dataset.i = i;
+      t.classList.toggle('bloodied',s.party[i].hp===1);
       tk.appendChild(t);
     });
     card.setAttribute('aria-label', `${def.name}. Favoured suit ${C.SUIT_LABEL[def.suit]}. Progress ${q.progress} of ${q.needed}. ${q.timer} rounds left.`);
@@ -799,6 +857,8 @@
       opts = opts || {};
       const b = el('button', opts.cls || '', label);
       b.type = 'button';
+      if(label.startsWith('End turn')) b.classList.add('finish-turn');
+      if(label.length>18) b.classList.add('long-action');
       b.disabled = over || !mine() || (opts.needAction !== false && s.actionsLeft <= 0) || opts.disabled === true;
       if (opts.title) b.title = opts.title;
       b.addEventListener('click', fn);
@@ -836,7 +896,8 @@
     btn('Press on', () => act(() => perform('pressOn')), { cls: 'ghost', needAction: false, disabled: !!s.pressedOn || p.hp <= 1,
       title: 'Once per turn: lose 1 health for one more action. Not from your last point of health.' });
     { const f = C.defenderDef(p.id).feat;
-      btn(p.featUsed ? `Feat used` : `Feat: ${f.name}`, useFeat, { cls: 'feat-act', needAction: false, disabled: !!p.featUsed || !p.alive,
+      const timely=!p.featUsed && mine() && C.suggestFeat(s);
+      btn(p.featUsed ? `Feat used` : `Feat: ${f.name}`, useFeat, { cls: 'feat-act'+(timely?' timely':''), needAction: false, disabled: !!p.featUsed || !p.alive,
         title: `${f.name}: ${f.text} Free, once per game.` }); }
     const mates = giveTargets();
     btn('Give card...', openGive, { disabled: ui.picked.length !== 1 || mates.length === 0,
@@ -973,13 +1034,13 @@
     const h = C.suggest(game);
     if (!h) return;
     ui.picked = [];
-    if (h.type === 'play' || h.type === 'tend' || h.type === 'sortie') ui.picked = h.cards.slice();
+    if (h.type === 'give' || h.type === 'play' || h.type === 'tend' || h.type === 'sortie') ui.picked = h.cards.slice();
     if (h.type === 'move') ui.selectedSlot = h.dest;
     if (h.type === 'feat' && h.arg >= 0) ui.selectedSlot = h.arg;
     if (h.type === 'play') ui.selectedSlot = game.party[game.active].loc;
     render();
     flash('Hint: ' + h.text, true);
-    const label = {move:'Move to',play:'Play ',pressOn:'Press on',draw:'Gather',feat:'Feat:',
+    const label = {give:'Give card',move:'Move to',play:'Play ',pressOn:'Press on',draw:'Gather',feat:'Feat:',
       sortie:'Sortie',tend:'Tend',end:'End turn',rest:'Rest',accuse:'Accuse'}[h.type];
     const action = [...$('actions').children].find(b => b.textContent.startsWith(label));
     action?.classList.add('advised');
@@ -987,7 +1048,8 @@
     const bottom = $('actions').getBoundingClientRect().bottom;
     side.scrollTop += Math.max(0, bottom - side.getBoundingClientRect().bottom + 10);
     const messageTop = $('msg').getBoundingClientRect().top;
-    if (messageTop < side.getBoundingClientRect().top) side.scrollTop -= side.getBoundingClientRect().top-messageTop+6;
+    const visibleTop=side.getBoundingClientRect().top+(side.scrollTop>65?46:0);
+    if(messageTop<visibleTop) side.scrollTop-=visibleTop-messageTop+6;
     if ($('msg').getBoundingClientRect().top < 0 || $('actions').getBoundingClientRect().bottom > innerHeight)
       $('msg').scrollIntoView({block:'center'});
   }
@@ -1498,10 +1560,14 @@
   function serviceBook(s) {
     return s.party.map((p,i)=>{
       const d=C.defenderDef(p.id), o=C.oath(s,i), v=s.service?.[i];
-      const line=v ? [v.finishes+' quests finished',v.healing+' health restored',v.powers+' powers',
-        v.sorties+' sorties won',v.sacrifice+' health spent'].join(' · ') : '';
+      const details=v ? [[v.finishes,'quest finished','quests finished'],[v.healing,'health restored'],
+        [v.powers,'power','powers'],[v.sorties,'sortie won','sorties won'],[v.sacrifice,'health spent'],
+        [(s.deeds||[]).filter(t=>t.actor===i && t.kind==='steward').length,'card shared','cards shared']] : [];
+      const line=details.filter(([n])=>n).map(([n,one,many])=>n+' '+(n===1?one:many||one)).join(' · ');
+      const lead=!!s.stats?.progress?.[i] && s.stats.progress[i]===Math.max(...s.stats.progress);
+      const distinction=lead?'Most progress':v?.finishes>=2?'Quest champion':v?.healing?'Field healer':v?.sorties?'Defender of the walls':'';
       return `<article class="service"><img src="assets/${d.img}.webp" alt=""><div>
-        <b>${esc(dname(i))} · ${s.stats?.progress[i]||0} progress</b><br>${esc(line)}
+        <b>${esc(dname(i))} · ${s.stats?.progress[i]||0} progress</b>${distinction?`<div class="commendation">${distinction}</div>`:""}${line?`<div>${esc(line)}</div>`:""}
         ${o ? inquest.oathLine(s,i) : ''}</div></article>`;
     }).join('');
   }
@@ -1515,9 +1581,10 @@
     $('stage').classList.toggle('peril',label==='Last stand');
     const watch=$('watch');
     watch.classList.toggle('urgent',!!label || !!risk.length || next===1);
-    watch.innerHTML='<b>'+(label || 'Watch report')+'</b><small>'+(risk.length? risk.length+' due this round':'Review threats')+'</small>';
+    watch.innerHTML='<b>'+(label || 'Watch report')+'</b><small>'+(risk.length? risk.length+' due this round':wave)+'</small>';
     const due=risk.map(q=>C.questDef(q.id).name);
     const news=c.white>=6 && !c.revealed && !risk.length?'A hidden Traitor can turn the seventh sword black.':risk.length?'Due this round · '+due.join(', '):last?roundLine(last):'No quests due this round';
+    watch.title=wave+' · '+news;
     $('forecast').innerHTML='<b>'+esc(wave)+'</b><span>'+esc(news)+'</span>';
     watch.onclick=()=>{
       const peek=C.nextShadowPeek(s);
@@ -1541,6 +1608,9 @@
       const camp = recordCampaign(s);
       s.endNotes = { camp, ach: checkAchievements(s) };
     }
+    const pivotal=(s.trail||[]).findLast(t=>t.effect==='Betrayal') ||
+      (s.trail||[]).findLast(t=>['warcry','sortie','complete','failed','gate','wave','siege1','siege2'].includes(t.type));
+    const moment=pivotal?' <p class="turning"><b>Turn '+pivotal.turn+'</b> · '+esc(pivotal.detail)+'</p>':'';
     const notes = s.endNotes.camp + (s.endNotes.ach.length ? '<h3>Achievement unlocked</h3>' + achList(s.endNotes.ach) : '');
     const replay = '<h3>The siege, replayed</h3><div class="replay" id="replay"></div>';
     const stats = `<div class="kv"><span>Rounds</span><b>${s.round}</b><span>White swords</span><b>${C.count(s, 'white')}</b>` +
@@ -1556,7 +1626,7 @@
       `<div><small>The Traitor was</small><b>${esc(dname(s.traitor))}</b><span>${s.traitorRevealed ? 'Unmasked by the defenders' : 'Never found'}</span></div></div>` : '';
     $('modal').dataset.lock = '1';
     openModal(`${hero}<p>${esc(o.reason)}</p><div class="folios">${['Outcome','Defenders','Betrayal','Timeline'].map((label,i)=>`<button type="button" aria-pressed="${!i}">${label}</button>`).join('')}</div>
-      <section class="folio">${reveal}${stats}${dailyNote}${notes}</section>
+      <section class="folio">${moment}${reveal}${stats}${dailyNote}${notes}</section>
       <section class="folio" hidden>${serviceBook(s)}</section>
       <section class="folio" hidden>${inquest.reveal(s)}</section>
       <section class="folio" hidden>${replay}${historyBook(s)}</section>` +
@@ -1671,6 +1741,7 @@
       '<div class="set-row"><label for="setMotion">Animation</label><select id="setMotion" class="seed-input"><option value="system">Follow my device</option><option value="reduce">Reduce motion</option><option value="full">Full motion</option></select></div>' +
       '<label class="check"><input type="checkbox" id="setAuto"> Open the mission view automatically (expedition view)</label>' +
       '<h3>Board</h3>' +
+      '<div class="set-row"><label for="setDetail">Table detail</label><select id="setDetail" class="seed-input"><option value="auto">Balanced 3D</option><option value="fine">Fine 3D · live reflections</option><option value="classic">Classic · lightest</option></select></div>' +
       '<div class="set-row"><label for="setBoard">Board size</label><select id="setBoard" class="seed-input"><option value="fit">Fit the screen (no scrolling)</option><option value="large">Large (as wide as possible)</option></select></div>' +
       '<h3>Text</h3>' +
       '<label class="check"><input type="checkbox" id="setCb"> Colour-blind friendly colours</label>' +
@@ -1683,6 +1754,7 @@
       q('#setVol').value = Math.round(SET.volume * 100); q('#setVolOut').textContent = Math.round(SET.volume * 100) + '%';
       q('#setMotion').value = SET.motion; q('#setAuto').checked = SET.autoView; q('#setText').value = SET.text;
       q('#setCb').checked = !!SET.cb;
+      q('#setDetail').value=SET.detail;
       q('#setBoard').value = SET.board === 'large' ? 'large' : 'fit';
     };
     sync();
@@ -1695,6 +1767,7 @@
     q('#setAuto').onchange = e => { SET.autoView = e.target.checked; change(); };
     q('#setText').onchange = e => { SET.text = e.target.value; change(); };
     q('#setCb').onchange = e => { SET.cb = e.target.checked; change(); };
+    q('#setDetail').onchange=e=>{ SET.detail=e.target.value; change(); };
     q('#setBoard').onchange = e => { SET.board = e.target.value; change(); };
     q('[data-a="reset"]').onclick = () => { Object.assign(SET, SET_DEFAULTS); Snd.setMuted(false); syncSoundButton(); change(); sync(); };
     q('[data-a="done"]').onclick = closeModal;
@@ -2170,7 +2243,7 @@
 
   // ---------- boot ----------
   function startFrom(g) {
-    clearTimeout(ui.endTimer);
+    clearTimeout(ui.endTimer); ui.endTimer=null;
     ui.awaitFlight = null; ui.trailLen = null;
     game = g;
     clearDispatch();
@@ -2236,20 +2309,9 @@
   // never moves, and a third of the screen is left empty under a small board.
   function placeMissions() {
     const stage = $('stage'), wrap = document.querySelector('.missions-wrap');
-    const on = document.body.classList.contains('missions-on-board');
-    let room = stage.clientWidth;
-    if (!on && wrap) {
-      const w = wrap.getBoundingClientRect(), st = stage.getBoundingClientRect();
-      const side = document.querySelector('.side'), sd = side ? side.getBoundingClientRect() : null;
-      // The list's column only goes to the board if the side panel already has its own column beside the board.
-      // When the side panel sits under the board, it moves up into the freed column instead and the board barely
-      // grows, so counting the column would move the list on, find too little room, move it back, every frame.
-      const sideBeside = !!sd && sd.width > 0 && sd.left >= st.right - 1;
-      if (w.width && w.left >= st.right - 1 && sideBeside) room += w.width + 16;     // beside the board, not under it
-      const cap = parseFloat(getComputedStyle(stage.closest('.stage-wrap') || stage).maxWidth);
-      if (cap > 0) room = Math.min(room, cap);                        // a short window caps the board's width
-    }
-    const big = room >= (on ? 700 : 720);                           // a little hysteresis so it cannot flicker
+    // Desktop always has a dedicated defender column. On small touch
+    // screens use the separate horizontal rail when the plaques would be tiny.
+    const big = window.matchMedia('(min-width:981px)').matches || stage.clientWidth>=720;
     const target = big ? $('boardMissions') : wrap;
     const list = $('missions');
     if (target && list.parentNode !== target) target.appendChild(list);

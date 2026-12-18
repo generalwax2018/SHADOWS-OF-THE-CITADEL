@@ -96,7 +96,7 @@
   }
 
   // Coordinates are thousandths of the painted board. Smoke drifts away from the wall.
-  const fires = [[136,205],[299,182],[175,152],[251,134],[202,209],[321,210],[224,109],[274,201],[121,174]];
+  const fires = [[152,203],[264,174],[213,160],[291,137],[179,169],[129,191],[224,115],[274,201],[161,174]];
   function paintWalls(time) {
     const c = A.flames;
     c.clearRect(0,0,410,400);
@@ -135,6 +135,49 @@
     }
   }
 
+  // Each occupied siege position sends a file of spearmen towards the gates.
+  // Use the valley between the two painted landmarks, clear of the quest frames.
+  function march(c,t) {
+    if (!A.siege || A.phase==='dawn' || document.documentElement.classList.contains('flat-table')) return;
+    c.save();
+    c.globalCompositeOperation='source-over';
+    c.scale(A.w/1000,A.h/675);
+    for(let file=0;file<A.siege;file++) {
+      const distance=(file+.4)/12;
+      const x=845-distance*470, y=107+distance*12;
+      const size=.42+distance*.18;
+      for(let j=0;j<6;j++) {
+        const seed=file*45+j*7.7, step=t*3.4+seed;
+        const u=x+(j%3)*7+Math.sin(seed)*3-2*Math.sin(step*.45);
+        const v=y+Math.floor(j/3)*6+Math.sin(seed*8)*4;
+        c.save(); c.translate(u,v); c.scale(size,size);
+        c.fillStyle='#08060694'; c.beginPath(); c.ellipse(1,0,6,1.4,0,0,7); c.fill();
+        c.translate(0,-Math.abs(Math.sin(step))*.88);
+        c.fillStyle='#150f0c'; c.fillRect(-2,-8,4,8);
+        c.fillStyle='#493627'; c.fillRect(-2,-7,1,6);
+        c.fillStyle='#070708'; c.beginPath(); c.arc(0,-9,2,0,7); c.fill();
+        c.fillStyle='#ae9679'; c.fillRect(-1.6,-10,1.6,.75);
+        c.strokeStyle='#171312'; c.lineWidth=1.2; c.beginPath();
+        c.moveTo(2,0); c.lineTo(-1+Math.cos(step),-17); c.stroke();
+        c.fillStyle='#dbc49a'; c.fillRect(-1+Math.cos(step),-17,.85,1.8);
+        if(j===3 && file%3===0) {
+          c.fillStyle='#501e13'; c.strokeStyle='#ac6a32'; c.lineWidth=.55;
+          c.beginPath();c.moveTo(-1,-17);c.lineTo(6,-16);
+          c.lineTo(12+Math.sin(t*3)*2,-18);c.lineTo(9,-14);c.lineTo(12,-11);
+          c.lineTo(-1,-12);c.closePath();c.fill();c.stroke();
+        }
+        if(j===1 || j===5) {
+          const light=c.createRadialGradient(-1,-16,0,-1,-16,5.5+1.5*Math.sin(step));
+          light.addColorStop(0,'#fff1ab');light.addColorStop(.18,'#ff8625db');light.addColorStop(1,'#fb4e0300');
+          c.fillStyle=light; c.fillRect(-12,-27,22,22);
+        }
+        c.restore();
+      }
+    }
+    c.restore();
+  }
+
+
   function frame(t) {
     A.raf = requestAnimationFrame(frame);
     const dt = Math.min(.05, (t - (A.last || t)) / 1000);
@@ -145,6 +188,7 @@
     const ctx = A.ctx;
     ctx.clearRect(0, 0, A.w, A.h);
 
+    march(ctx,t/1000);
     // emit: more engines and a storm mean more sparks
     const dots = litDots();
     const rate = A.phase === 'dawn' ? 0 : dots.length * (A.storm ? 1.6 : 1) * .55;       // sparks per second overall

@@ -181,6 +181,7 @@
                      alive: true, exiled: false, stunned: false, featUsed: false });
     });
     s.traitor = randInt(s, s.party.length);
+    s.retired = {};
     s.rounds = [];
     s.missed = [];
     s.service = s.party.map(() => ({ healing:0, finishes:0, powers:0, sacrifice:0, sorties:0 }));
@@ -529,6 +530,7 @@
         if (s.siege <= 0) return fail('There are no siege engines to tear down.');
         if (p.hp <= 1) return fail('Too weak for that.');
         p.hp--;
+        if (s.service) s.service[idx].sacrifice++;
         recordEvent(s, 'warcry', '−' + Math.min(2,s.siege) + ' siege', d.name + ' spent one health to tear down siege engines.');
         addSiege(s, -2);
         say(s, `${d.name}: ${f.name}! Two siege engines are torn down (${p.hp}/${p.maxHp}).`, 'win');
@@ -571,6 +573,7 @@
         s.party.forEach(p => { if (p.loc === slot) p.loc = CITADEL; });
         s.quests[slot] = null;
         dealQuest(s, slot);
+        if(!s.quests[slot]) (s.retired ||= {})[slot]={id:q.id,end:'failed'};
         addSword(s, 'black');
       }
     });
@@ -763,6 +766,7 @@
       s.party.forEach(q => { if (q.loc === slot) q.loc = CITADEL; });
       s.quests[slot] = null;
       dealQuest(s, slot);
+      if(!s.quests[slot]) (s.retired ||= {})[slot]={id:quest.id,end:'complete'};
       livingIdx(s).forEach(i => drawCards(s, i, quest.mod === 'rich' ? 2 : 1));   // each defender trims to the limit at the end of their own turn
       const before = count(s,'white');
       addSword(s, 'white');
@@ -1039,6 +1043,32 @@
       (pair ? ' with '+pair+(q.mod==='blessed'?' (Blessed included)':''):'')+'.'};
   }
 
+  // A handoff is worth the last action when it gives the next defender a
+  // guaranteed finish or Charge. Only consider a teammate acting this round.
+  function handoff(s, here) {
+    if (s.actionsLeft!==1 || s.siege>=11 || here?.finish || here?.powers.includes('blade')) return null;
+    const p=s.party[s.active], target=livingIdx(s).find(i=>i>s.active && !s.party[i].stunned);
+    const ally=s.party[target];
+    if (!ally || p.loc<0 || ally.loc!==p.loc || ally.hand.length>=HAND_LIMIT) return null;
+    const baseline=bestPlay(s,target);
+    if (baseline?.finish) return null;
+    for (const c of p.hand) {
+      const party=s.party.slice();
+      party[target]={...ally,hand:ally.hand.concat(c)};
+      const plan=bestPlay({...s,party,swiftUsed:false},target);
+      if (!plan || !plan.ids.includes(c.id)) continue;
+      const charge=s.siege>=8 && plan.powers.includes('blade') &&
+        !baseline?.powers.includes('blade') && !here?.powers.length;
+      if (!plan.finish && !charge) continue;
+      // Prefer playing directly when our contribution already sets up this finish.
+      if (!charge && here && here.gain+(baseline?.gain||0)>=plan.quest.needed-plan.quest.progress) continue;
+      const reason=plan.finish?'finish '+questDef(plan.quest.id).name:'use Charge against the siege';
+      return {type:'give',cards:[c.id],target,text:'Give a '+SUIT_LABEL[c.suit]+' to '+
+        defenderDef(ally.id).name+'. They can '+reason+' with it next turn.'};
+    }
+    return null;
+  }
+
   function suggest(s) {
     if (s.over) return null;
     const idx=s.active, p=s.party[idx];
@@ -1049,11 +1079,19 @@
       const reason=pressChance(s);
       if (reason) return {type:'pressOn',text:'Press on for 1 health to '+reason+'.'};
       if (fs && (s.siege>=9 || s.quests.some(q=>q?.timer===1))) return fs;
-      return {type:'end',text:'No urgent play remains. End your turn.'};
+      const due=s.quests.filter(q=>q?.timer===1).length;
+      const warning=due ? due+(due===1?' quest is':' quests are')+' due this round.' :
+        lethalSiege(s)?'The next siege can breach the walls.': 'No actions left.';
+      return {type:'end',text:warning+' End your turn.'};
     }
     if (fs && lethalSiege(s) && ['dispel','scout','warcry'].includes(defenderDef(p.id).feat.id)) return fs;
     if (target>=0) return {type:'accuse',target,text:'Accuse '+defenderDef(s.party[target].id).name+'. Only this defender fits every report.'};
-    if (here?.finish) return playHint(here);
+    if (here?.finish) {
+      const h=playHint(here);
+      if(count(s,'white')===6 && !s.traitorRevealed)
+        h.text+=' A hidden Traitor can turn this sword black. Check Rumors first.';
+      return h;
+    }
     if (fs) return fs;
     // A visible lethal draw or scheduled reinforcement must be answered before ordinary scoring.
     const danger=lethalSiege(s);
@@ -1094,6 +1132,8 @@
       if (ids.length && (sortieChance(total) >= 0.5 || (danger && sortieChance(total)>0))) return { type: 'sortie', cards: ids, text: `The siege is closing in. Ride out with ${ids.length} card${ids.length > 1 ? 's' : ''} (${total} against a d${SORTIE_DIE}, ${Math.round(sortieChance(total) * 100)}% to burn an engine).` };
     }
 
+    const supply=handoff(s,here);
+    if (supply) return supply;
     if (here && s.actionsLeft>=2 && p.hand.length<3 && !here.powers.length && !danger)
       return {type:'draw',text:'Gather supplies before playing. You have time to build a stronger hand.'};
     if (here) return playHint(here);
@@ -1120,12 +1160,17 @@
         if (s.dispel || !s.shadowDeck.length) return null;
         const next=nextShadowPeek(s);
         if (next==='omen' || next==='calm' || (next==='hand' && s.traitorRevealed) || (next==='wound' && s.ward)) return null;
+        if (next==='famine' && living.filter(i=>s.party[i].hand.length).length>=3)
+          return use('Foresight shows Famine. Protect the party’s hands.');
         if (next && (s.siege>=9 || (next==='dread' && s.quests.some(q=>q?.timer===1)) || (next==='gate' && count(s,'black')>=4)))
           return use('Foresight shows '+SHADOW_NAME[next]+' next.');
         return (s.siege >= 9 || count(s, 'black') >= 4) ? use('one more blow could end it.') : null;
       case 'relief': {
         let best = -1;
-        s.quests.forEach((q, i) => { if (q && q.timer <= 1 && q.progress >= q.needed / 2 && (best < 0 || q.progress > s.quests[best].progress)) best = i; });
+        s.quests.forEach((q,i)=>{
+          if (!q || q.timer>1) return;
+          if (best<0 || q.needed-q.progress<s.quests[best].needed-s.quests[best].progress) best=i;
+        });
         return best >= 0 ? { type: 'feat', arg: best, text: `Use your Feat, ${f.name}: ${questDef(s.quests[best].id).name} is about to fail.` } : null;
       }
     }
@@ -1150,7 +1195,7 @@
     DEFENDERS, QUEST_DEFS, DIFFICULTY, SIZE_NEED,
     createGame, move, contribute, contributeValue, drawAction, rest, accuse, give, endTurn, sabotageAction, discard,
     sortie, sortieValue, sortieChance, SORTIE_DIE, tend, pressOn, feat, SHADOW_NAME,
-    oath, siegeInterval, suspects, suggest, redact, suspicion, nextShadowPeek, questDef, defenderDef, count, livingIdx, locName, clone, rumorSize
+    oath, siegeInterval, suspects, suggest, suggestFeat, redact, suspicion, nextShadowPeek, questDef, defenderDef, count, livingIdx, locName, clone, rumorSize
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Citadel = api;

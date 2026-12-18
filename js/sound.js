@@ -97,6 +97,7 @@
     draw()    { noise({ filter: 'bandpass', freq: 2500, freq2: 900, q: 1.2, dur: 0.13, vol: 0.16 }); tone({ f: 600, dur: 0.05, vol: 0.06, delay: 0.07 }); },
     move()    { tone({ f: 190, f2: 110, dur: 0.14, vol: 0.22, type: 'triangle' }); noise({ freq: 700, dur: 0.1, vol: 0.08 }); },
     progress(){ tone({ f: 523, dur: 0.1, vol: 0.18, type: 'triangle' }); tone({ f: 659, dur: 0.14, vol: 0.18, type: 'triangle', delay: 0.08 }); },
+    seat()    { noise({filter:'bandpass',freq:1800,freq2:380,q:1.8,dur:.12,vol:.18,delay:.49}); bell(1318,.065,.62,.52); tone({f:151,f2:68,dur:.15,vol:.16,type:'triangle',delay:.49}); },
     white()   { bell(784, 0.22, 1.1); bell(1175, 0.12, 0.9, 0.12); },
     black()   { tone({ f: 98, f2: 70, dur: 1.0, vol: 0.3, type: 'sawtooth', lp: 380 }); tone({ f: 104, dur: 0.9, vol: 0.2, type: 'sawtooth', lp: 320 }); noise({ freq: 160, dur: 0.5, vol: 0.2 }); },
     siege()   { noise({ freq: 220, freq2: 90, dur: 0.6, vol: 0.28 }); tone({ f: 70, f2: 48, dur: 0.6, vol: 0.28, type: 'sawtooth', lp: 220 }); noise({ filter: 'highpass', freq: 3000, dur: 0.08, vol: 0.08, delay: 0.1 }); },

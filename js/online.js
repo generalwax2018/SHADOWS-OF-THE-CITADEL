@@ -255,6 +255,7 @@
         else if (h.type === 'accuse') r = C.accuse(g, h.target);
         else if (h.type === 'tend') r = C.tend(g, h.cards, h.target);
         else if (h.type === 'sortie') r = C.sortie(g, h.cards);
+        else if (h.type === 'give') r = C.give(g, h.cards[0], h.target);
         else if (h.type === 'pressOn') r = C.pressOn(g);
         else if (h.type === 'feat') r = C.feat(g, h.arg);
       }

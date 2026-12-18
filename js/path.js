@@ -61,6 +61,9 @@ window.CitadelPath = function ({ C, $, esc, openModal, closeModal, info, art, to
       const node = document.createElement('div');
       node.setAttribute('role','listitem');
       node.className = 'tchip ' + mood(t) + (last ? ' last' : '') + (index >= known ? ' fresh' : '');
+      node.classList.toggle('linked',!!t.turn && t.turn===recent[k+1]?.turn);
+      node.classList.toggle('betrayal',t.effect==='Betrayal');
+      node.classList.toggle('ruined',t.type==='failed');
       const b = document.createElement('button');
       b.type = 'button';
       b.dataset.entry = index;
@@ -69,7 +72,7 @@ window.CitadelPath = function ({ C, $, esc, openModal, closeModal, info, art, to
       const own = !!art.byType[t.type];
       b.innerHTML = `<img class="${own ? 'tchip-art' : 'path-paint'}" src="${esc(picture(t))}" alt="">
         <span><small>${last ? 'Latest · ' : ''}R${esc(t.r)}${t.turn ? '  T'+esc(t.turn) : ''}</small>
-        <b>${esc(name(t))}</b><em>${esc(effect(t))}</em></span>`;
+        <b>${esc(t.effect==='Betrayal'?'Sword broken':name(t))}</b><em>${esc(effect(t))}</em></span>`;
       b.onclick = () => inspect(index,b);
       node.appendChild(b);
       box.appendChild(node);
