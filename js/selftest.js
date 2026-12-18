@@ -62,6 +62,8 @@
         document.getElementById('msg').textContent);
       g.actionsLeft = ac0; H.render(); }    check('hand shows cards', document.querySelectorAll('#hand .card').length === g.party[g.active].hand.length);
     check('wheel has 12 seats', $('wheel').children.length === 12);
+    check('a personal oath appears on the defender panel', !!document.querySelector('#activePanel .oath'));
+    check('the next wave has a countdown', /turn/.test($('reinforcements').textContent));
     check('siege row has 12 dots', $('siegeRow').children.length === 12);
     check('weather canvas present', !!$('weatherCanvas'));
 
@@ -178,9 +180,9 @@
       g0.seats[g0.seats.indexOf(null)] = 'white';
       g0.siege = Math.min(C.SIEGE_MAX - 1, g0.siege + 1);
       H.render();
-      check('new sword seat gets the pop animation', !!document.querySelector('#wheel .seat.pop'));
-      check('new siege dot gets the ignite animation', !!document.querySelector('#siegeRow .siege-dot.ignite'));
-      check('white counter bumps', $('white').classList.contains('bump') && C.count(H.game, 'white') === sw0 + 1);
+      check('new sword seat gets the pop animation according to motion preference', !window.CitadelFx.isReduced() === !!document.querySelector('#wheel .seat.pop'));
+      check('new siege dot gets the ignite animation according to motion preference', !window.CitadelFx.isReduced() === !!document.querySelector('#siegeRow .siege-dot.ignite'));
+      check('white counter bumps according to motion preference', (!window.CitadelFx.isReduced() === $('white').classList.contains('bump')) && C.count(H.game, 'white') === sw0 + 1);
     }
 
     // guided tour
@@ -348,7 +350,7 @@
       qp.progress = Math.min(qp.needed - 2, before + 2);
       H.render();
       const cardP = live().find(c => +c.dataset.slot === slotP);
-      check('progress shows a +N float on the card', !!cardP.querySelector('.mc-float'));
+      check('progress shows a +N float on the card according to motion preference', !window.CitadelFx.isReduced() === !!cardP.querySelector('.mc-float'));
       check('card progress text matches the game', cardP.querySelector('.mc-prog').textContent.startsWith(String(qp.progress)));
 
       // completion: the card stamps COMPLETE and a new card enters that slot
@@ -358,7 +360,7 @@
       pc.loc = slotC; qc.progress = qc.needed - 1; pc.hand = [{ id: 7001, suit: C.questDef(qc.id).suit }]; gc.actionsLeft = 2;
       C.contribute(gc, [7001]);
       H.render();
-      check('completed mission card shows a COMPLETE stamp', !!document.querySelector('#missions .mc.leaving.success .mc-stamp'));
+      check('completed mission card shows a COMPLETE stamp according to motion preference', !window.CitadelFx.isReduced() === !!document.querySelector('#missions .mc.leaving.success .mc-stamp'));
       check('a new mission card replaces it', live().some(c => +c.dataset.slot === slotC && c.dataset.qid !== oldId) || gc.quests[slotC] === null);
 
       // failure: deadline passes at the end of a round
@@ -369,7 +371,7 @@
         gf.active = gf.party.length - 1; gf.actionsLeft = 2;
         C.endTurn(gf);
         H.render();
-        check('a missed deadline shows a FAILED stamp', !!document.querySelector('#missions .mc.leaving.fail .mc-stamp') || H.game.over);
+        check('a missed deadline shows a FAILED stamp according to motion preference', !window.CitadelFx.isReduced() === !!document.querySelector('#missions .mc.leaving.fail .mc-stamp') || H.game.over);
       }
       // urgent missions (2 rounds or fewer) are flagged on their card
       const gu = H.game;
@@ -439,7 +441,7 @@
       const qe = ge.quests[slotE]; qe.progress = qe.needed - 1;
       ge.party[ge.active].hand = [{ id: 7501, suit: C.questDef(qe.id).suit }];
       C.contribute(ge, [7501]); Hh.render();
-      check('finishing a mission inside the expedition shows COMPLETE', !!document.querySelector('#expedition .exp-result.success'));
+      check('finishing a mission inside the expedition shows COMPLETE according to motion preference', !window.CitadelFx.isReduced() === !!document.querySelector('#expedition .exp-result.success'));
       Hh.closeExpedition(true);
     }
 
@@ -606,6 +608,26 @@
     try { stats = JSON.parse(localStorage.getItem('citadel-stats-v1')); } catch (e) { /* ignore */ }
     check('win/loss record saved after the game ends', !!stats && stats.played >= 1, stats ? stats.played + ' played' : '');
     check('end modal offers a challenge link', !!btnByText($('modalCard'), /Copy challenge link/));
+    // State-driven artwork must also work after a restore and with motion disabled.
+    {
+      const original = H.game, stage = $('stage');
+      const board = C.createGame({ seed:42, partySize:5 });
+      board.seats.fill(null); board.siege = 0;
+      H.startFrom(board);
+      check('the opening wheel points to the next empty socket', stage.dataset.phase === 'watch' && $('wheel').children[0].classList.contains('next'));
+      board.siege = 5; board.seats[0] = 'white'; H.render();
+      check('the assault lights a blade and its score arc', stage.dataset.phase === 'assault' && $('lightArc').getAttribute('stroke-dasharray') === '1 8' && $('lightCount').textContent === '1');
+      board.siege = 1; board.seats.fill('black',1,5); H.render();
+      check('black swords alone can trigger a last stand', stage.dataset.phase === 'breach' && $('darkCount').textContent === '4' && stage.dataset.storm === '2');
+      board.seats.fill(null); H.render();
+      check('the board recovers when the pressure clears', stage.dataset.phase === 'watch' && stage.dataset.storm === '0');
+      const score = { white:7, black:0, seats:board.seats };
+      board.over = { win:true };
+      check('victory brings dawn', window.CitadelTable.update(board,score,null,true) === 'dawn');
+      board.over.win = false;
+      check('defeat darkens the walls', window.CitadelTable.update(board,score,null,true) === 'fallen');
+      H.startFrom(original);
+    }
     // board ambience
     {
       const st = document.getElementById('stage');

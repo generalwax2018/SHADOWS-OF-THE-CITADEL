@@ -31,6 +31,8 @@
     html.classList.toggle('board-large', SET.board === 'large');
     if (window.CitadelFx && window.CitadelFx.setReduced) window.CitadelFx.setReduced(reduced);
     if (window.CitadelAmbience) window.CitadelAmbience.setReduced(reduced);
+    if (reduced) document.querySelectorAll('.traveller,.fireball').forEach(node => node.remove());
+    if (game && weather.kind) startRain();
     ui.autoExp = !!SET.autoView;
   }
   // ---------- crash guard ----------
@@ -95,22 +97,12 @@
   const BOARD_W = 800, BOARD_H = 537;
   // The painted board is a tilted view, so positions are measured in percent of the image (1168 x 784).
   const SLOT_CENTERS = [28.1, 34.7, 42.7, 51.7, 61.0, 72.1, 84.8];   // vertical centre of each of the seven quest frames used
-  const WHEEL = { x: 14.7, y: 62.5, rx: 12.0, ry: 13.4 };            // the sword wheel's seat ring
-
   function buildStatic() {
     const row = $('siegeRow');
     row.innerHTML = '';
     for (let i = 0; i < C.SIEGE_MAX; i++) row.appendChild(el('span', 'siege-dot'));
 
-    const wheel = $('wheel');
-    wheel.innerHTML = '';
-    for (let i = 0; i < C.SEATS; i++) {
-      const a = (-90 + i * 30) * Math.PI / 180;
-      const seat = el('span', 'seat');
-      seat.style.left = (WHEEL.x + Math.cos(a) * WHEEL.rx) + '%';
-      seat.style.top = (WHEEL.y + Math.sin(a) * WHEEL.ry) + '%';
-      wheel.appendChild(seat);
-    }
+    window.CitadelTable.build(C.SEATS);
 
     const slots = $('slots');
     slots.innerHTML = '';
@@ -186,29 +178,45 @@
     return {
       white: C.count(s, 'white'), black: C.count(s, 'black'), siege: s.siege, round: s.round, turn: s.turn, active: s.active,
       over: !!s.over, win: !!(s.over && s.over.win), revealed: !!s.traitorRevealed, rumors: s.rumors.length,
+      locations: s.party.map(p => p.loc),
       hp: s.party.map(p => p.hp), alive: s.party.map(p => p.alive && !p.exiled),
       seats: s.seats.slice(), quests: s.quests.map(q => q ? { id: q.id, progress: q.progress, needed: q.needed } : null),
       hand: s.party[s.active] ? s.party[s.active].hand.map(c => c.id) : [], handTotal: s.party.reduce((n, p) => n + p.hand.length, 0),
-      weather: s.siege >= 8 ? 2 : s.siege >= 4 ? 1 : 0, shadow: s.lastShadow
+      kept: s.party.map((_,i) => !!C.oath(s,i)?.done),
+      weather: s.over?.win ? 0 : s.over || s.siege >= 8 || C.count(s,'black') >= 4 ? 2 : s.siege >= 4 || C.count(s,'black') >= 2 ? 1 : 0, shadow: s.lastShadow
     };
   }
 
+  // On wide boards the old quest slots are hidden behind the mission list.
+  // Travel above the clipped cards, from one visible portrait to the other.
   function captureTokens() {
-    const m = {};
-    document.querySelectorAll('.token[data-i]').forEach(t => { m[t.dataset.i] = t.getBoundingClientRect(); });
-    return m;
+    const nodes = document.querySelectorAll('#tokens-citadel .token[data-i], #slots .token[data-i], #boardMissions .mc:not(.leaving) .mc-token[data-i]');
+    const positions = new Map();
+    for (const node of nodes) {
+      const rect = node.getBoundingClientRect();
+      if (rect.width && rect.height) positions.set(+node.dataset.i, rect);
+    }
+    return positions;
   }
   function flipTokens(before) {
-    if (reduced || !before) return;
-    document.querySelectorAll('.token[data-i]').forEach(t => {
-      const old = before[t.dataset.i];
-      if (!old || !t.animate) return;
-      const now = t.getBoundingClientRect();
-      const dx = old.left - now.left, dy = old.top - now.top;
-      if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
-      t.animate([{ transform: `translate(${dx}px, ${dy}px) scale(1.15)` }, { transform: 'translate(0, 0) scale(1)' }],
-        { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    });
+    if (reduced || ui.fast || !before || !document.body.animate) return;
+    for (const [i, now] of captureTokens()) {
+      const old = before.get(i);
+      if (!old || ui.prev.locations[i] === game.party[i].loc) continue;
+      const x = r => r.left + r.width/2, y = r => r.top + r.height/2;
+      const size = Math.max(old.width,now.width,26);
+      const token = el('span','traveller');
+      token.setAttribute('aria-hidden','true');
+      Object.assign(token.style, { width:size+'px', height:size+'px', backgroundImage:`url('${portraitUrl(i)}')` });
+      document.body.appendChild(token);
+      const pose = (u,v,k) => `translate(${u-size/2}px, ${v-size/2}px) scale(${k})`;
+      const flight = token.animate([
+        {transform:pose(x(old),y(old),old.width/size)},
+        {transform:pose((x(old)+x(now))/2,(y(old)+y(now))/2-22,1.12),offset:.48},
+        {transform:pose(x(now),y(now),now.width/size)}
+      ], {duration:580,easing:'cubic-bezier(.3,.05,.26,1)'});
+      flight.onfinish = flight.oncancel = () => token.remove();
+    }
   }
 
   function retrigger(node, cls, ms) {
@@ -255,6 +263,18 @@
     let played = false;
     const sfx = n => { played = true; Snd.play(n); };
 
+    const viewer = online ? online.seat : s.active;
+    if (!reduced && !ui.fast && document.body.animate) {
+      const signal = (node, color) => node?.animate([
+        { boxShadow: 'inset 0 0 0 1px ' + color, backgroundColor: color + '44' },
+        { boxShadow: 'inset 0 0 0 1px transparent' }
+      ], { duration: 1150, easing: 'ease-out' });
+      if (cur.kept[viewer] && !prev.kept[viewer]) signal(document.querySelector('.oath.kept'), '#90c596');
+      if (cur.rumors > prev.rumors) signal(document.querySelector('[data-tab="rumors"]'), '#e8b06c');
+      const interval = C.siegeInterval(s);
+      if (interval && cur.turn !== prev.turn && (cur.turn + 1) % interval === 0)
+        signal($('siege').parentElement, '#ed8259');
+    }
     if (cur.turn !== prev.turn) {
       const mineNow = !online || cur.active === online.seat;
       const p = s.party[cur.active];
@@ -290,7 +310,7 @@
     });
 
     // newly seated swords / ignited siege dots
-    [...$('wheel').children].forEach((n, i) => { if (!prev.seats[i] && cur.seats[i]) retrigger(n, 'pop', 900); });
+    [...$('wheel').children].forEach((n, i) => { if (prev.seats[i] !== cur.seats[i] && cur.seats[i]) retrigger(n, 'pop', 900); });
     [...$('siegeRow').children].forEach((n, i) => { if (i >= prev.siege && i < cur.siege) retrigger(n, 'ignite', 900); });
 
     // little bumps on the counters that changed
@@ -324,7 +344,7 @@
     if (!game) return;
     warmArt();
     const s = game;
-    const before = captureTokens();
+    const before = ui.prev && !reduced && !ui.fast ? captureTokens() : null;
     const prevHand = ui.prev ? ui.prev.hand : [];
     const prevHandKey = ui.prev ? ui.prev.active + ':' + ui.prev.turn : null;
     ui.newCards = ui.prev && prevHandKey === (s.active + ':' + s.turn) ? new Set(s.party[s.active].hand.map(c => c.id).filter(id => !prevHand.includes(id))) : new Set();
@@ -345,10 +365,12 @@
     $('shadowDeck').textContent = `${s.shadowDeck.length} left`;
 
     const cur = snapshot(s);
-    renderSlots();
+    renderSlots(s);
+    renderSiege(s);
     renderPanels();
     renderLog();
-    setWeather();
+    const phase = window.CitadelTable.update(s, cur, ui.prev, reduced || ui.fast);
+    setWeather(phase, cur.weather);
     updateNetChip();
     flipTokens(before);
     if (ui.prev) runEffects(ui.prev, cur);
@@ -357,47 +379,13 @@
     if (s.over && !ui.endShown) {
       ui.endShown = true;
       // let the final sword / siege animation land before the result dialog covers the board
-      if (reduced || ui.fast) showEnd(); else setTimeout(showEnd, 1100);
+      if (reduced || ui.fast) showEnd(); else ui.endTimer = setTimeout(() => {
+        if (game?.over && ui.endShown) showEnd();
+      }, 1850);
     }
   }
 
-  function tokenEl(i) {
-    const p = game.party[i];
-    const t = el('span', 'token' + (i === game.active ? ' active' : '') + (!p.alive ? ' fallen' : ''));
-    t.style.backgroundImage = `url('${portraitUrl(i)}')`;
-    t.dataset.i = i;
-    t.title = playerLabel(i);
-    return t;
-  }
-
-  function renderSlots() {
-    const s = game;
-    [...$('slots').children].forEach((b, slot) => {
-      const q = s.quests[slot];
-      b.innerHTML = '';
-      b.className = 'slot' + (!q ? ' empty' : '') + (ui.selectedSlot === slot ? ' selected' : '');
-      if (!q) { b.disabled = true; b.setAttribute('aria-label', 'Empty quest frame'); return; }
-      b.disabled = false;
-      const def = C.questDef(q.id);
-      const pct = Math.min(100, Math.round(q.progress / q.needed * 100));
-      if (q.timer <= 2) b.classList.add('urgent');
-      const mod = q.mod && C.MODS[q.mod];
-      if (mod) b.title = mod.name + ': ' + mod.text;
-      b.innerHTML = `<span class="qname">${esc(def.name)}${mod ? ' <em class="qmod ' + q.mod + '">' + mod.name + '</em>' : ''}</span>` +
-        `<span class="qmeta">${suitIcon(def.suit)}<span>${q.progress}/${q.needed}</span>` +
-        `<span class="timer" title="rounds left">${q.timer} rd</span></span>` +
-        `<span class="bar"><i style="width:${pct}%"></i></span>`;
-      b.setAttribute('aria-label', `${def.name}: ${q.progress} of ${q.needed}, ${q.timer} rounds left`);
-      const tk = el('div', 'tokens');
-      s.party.forEach((p, i) => { if (p.loc === slot && p.alive && !p.exiled) tk.appendChild(tokenEl(i)); });
-      b.appendChild(tk);
-    });
-    const cit = $('tokens-citadel');
-    cit.innerHTML = '';
-    s.party.forEach((p, i) => { if (p.loc === C.CITADEL && !p.exiled) cit.appendChild(tokenEl(i)); });
-    $('citadelSpot').classList.toggle('here', s.party[s.active].loc === C.CITADEL);
-  }
-
+  const { renderSlots, renderSiege } = window.CitadelBoard({ $, C, ui, el, esc, suitIcon, portraitUrl, playerLabel });
   function hpPips(p) {
     let h = '<span class="hp" aria-label="health ' + p.hp + ' of ' + p.maxHp + '">';
     for (let i = 0; i < p.maxHp; i++) h += `<i class="${i < p.hp ? '' : 'off'}"></i>`;
@@ -425,6 +413,7 @@
       `<button type="button" class="portrait poster-link" title="Read ${esc(d.name)}'s sheet"><img src="assets/${d.img}.webp" alt="${esc(d.name)}"></button>` +
       `<div>${who}<small class="ap-title">${esc(d.title)}</small><h3>${esc(d.name)}</h3>${hpPips(p)}<p>${esc(d.ability)}</p>` +
       `<p class="feat-line${p.featUsed ? ' used' : ''}"><b>Feat:</b> ${esc(d.feat.name)}${p.featUsed ? ' (used)' : ''}. ${esc(d.feat.text)}</p>` +
+      inquest.oathLine(s, online ? online.seat : s.active) +
       (peek ? `<div class="peek">Foresight: next Shadow is ${peekText[peek] || peek}.</div>` : '') + '</div>';
     $('activePanel').querySelector('.poster-link').onclick = () => openPoster(p.id, s.active);
 
@@ -442,7 +431,7 @@
     p.hand.forEach(c => {
       const b = el('button', `card suit-${c.suit}` + (ui.picked.includes(c.id) ? ' selected' : '') + (def && def.suit === c.suit ? ' match' : ''));
       b.type = 'button';
-      b.innerHTML = `<span class="ico suit-${c.suit}">${ICONS[c.suit]}</span>${C.SUIT_LABEL[c.suit]}`;
+      b.innerHTML = `<span class="ico suit-${c.suit}">${ICONS[c.suit]}</span><span class="suit-label">${C.SUIT_LABEL[c.suit]}</span>`;
       const face = cardFace(c);
       if (face) { b.classList.add('art'); b.style.backgroundImage = `url('${face}')`; }
       b.setAttribute('aria-pressed', ui.picked.includes(c.id));
@@ -490,7 +479,7 @@
     renderQuestList();
     renderActions();
     renderParty();
-    renderRumors();
+    $('rumors').innerHTML = inquest.rumors(s);
     autoExpedition();
   }
 
@@ -730,6 +719,7 @@
     bar.style.width = pct + '%';
     card._prog = q.progress; card._pct = pct;
     Missions.applyProgress(card.querySelector('.mc-svg'), q.progress / q.needed);
+    card.title = C.questDef(q.id).name + ' · ' + q.progress + ' of ' + q.needed + ' · ' + q.timer + ' rounds left';
     card.querySelector('.mc-prog').textContent = `${q.progress} / ${q.needed}`;
     card.querySelector('.mc-timer b').textContent = q.timer;
     // mission modifier badge (Blessed / Rich)
@@ -748,6 +738,7 @@
       const t = el('span', 'mc-token' + (i === s.active ? ' active' : ''));
       t.style.backgroundImage = `url('${portraitUrl(i)}')`;
       t.title = playerLabel(i);
+      t.dataset.i = i;
       tk.appendChild(t);
     });
     card.setAttribute('aria-label', `${def.name}. Favoured suit ${C.SUIT_LABEL[def.suit]}. Progress ${q.progress} of ${q.needed}. ${q.timer} rounds left.`);
@@ -863,24 +854,6 @@
   }
 
   // The Traitor chooses a target: a mission (it loses up to 2 progress) or the gates (a siege engine gets in).
-  function openPlot() {
-    const s = game;
-    if (!online || !isTraitorMe() || s.traitorRevealed || s.plot) return;
-    let h = '<h2 id="modalTitle">Lay a plot</h2><p>Free, and no one sees you do it. The plot springs at the start of a later turn, ' +
-      `within the next ${C.livingIdx(s).length}. A mission with no progress by then is spared and the blow falls elsewhere.</p><div class="pick plot-pick">`;
-    s.quests.forEach((q, slot) => {
-      if (!q) return;
-      const def = C.questDef(q.id);
-      h += `<button type="button" data-t="${slot}">${suitIcon(def.suit)}<b>${esc(def.name)}</b><small>${q.progress}/${q.needed} &middot; ${q.timer} rd</small></button>`;
-    });
-    h += `<button type="button" data-t="${C.CITADEL}"><b>Open a postern</b><small>+1 siege engine</small></button>`;
-    h += '</div><div class="modal-actions"><button type="button" data-a="cancel">Cancel</button></div>';
-    openModal(h);
-    const box = $('modalCard');
-    box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { closeModal(); act(() => perform('sabotageAction', +b.dataset.t)); });
-    box.querySelector('[data-a="cancel"]').onclick = closeModal;
-  }
-
   // ---------- character posters: every defender's reference sheet ----------
   // Shown when choosing defenders, from the portraits in play, and on the online role screen.
   function posterHtml(id, i, opts) {
@@ -1009,6 +982,7 @@
     box.querySelector('[data-a="cancel"]').onclick = closeModal;
   }
 
+  const inquest = window.CitadelInquest({ C, esc, dname });
   function renderParty() {
     const s = game, box = $('party');
     box.innerHTML = '';
@@ -1031,18 +1005,6 @@
       if (p.featUsed) m.classList.add('feat-spent');
       box.appendChild(m);
     });
-  }
-
-  function renderRumors() {
-    const s = game, box = $('rumors');
-    if (!s.rumors.length) { box.innerHTML = '<div class="empty-note">No sabotage yet. When one strikes, witnesses name who was nearby; the Traitor is always among them.</div>'; return; }
-    const sus = C.suspicion(s);
-    let h = '';
-    s.rumors.forEach((r, k) => { h += `<div class="rumor">#${k + 1}: ${r.map(i => `<b>${esc(dname(i))}</b>`).join(' &middot; ')}</div>`; });
-    const order = s.party.map((p, i) => i).filter(i => sus[i] > 0).sort((a, b) => sus[b] - sus[a]);
-    h += '<div class="tally">' + order.map(i => `<span class="${sus[i] === s.rumors.length ? 'hot' : ''}">${esc(dname(i))} ${sus[i]}/${s.rumors.length}</span>`).join('') + '</div>';
-    if (s.traitorRevealed) h += `<div class="rumor"><b>Unmasked:</b> ${esc(dname(s.traitor))}</div>`;
-    box.innerHTML = h;
   }
 
   function renderLog() {
@@ -1188,6 +1150,10 @@
     const hidden = s => s ? [s.rng, s.whiteDeck.length, s.questPool.length, s.shadowDeck.length].join() : '';
     const before = hidden(game);
     const r = window.Citadel[name](game, ...args);
+    if (name === 'accuse') {
+      if (r.ok) ui.undo = [];
+      return r;
+    }
     if (r && !r.ok && ui.undo.length && name !== 'endTurn') ui.undo.pop();      // a refused action changed nothing
     // Anything that revealed something hidden (cards drawn, a mission dealt, chance rolled) cannot be taken back:
     // undoing it would let you peek at the deck and choose again, so the undo history ends here.
@@ -1273,28 +1239,7 @@
     if (go) go.onclick = () => { closeModal(); act(() => perform('move', slot)); };
   }
 
-  function openAccuse() {
-    const s = game;
-    let pick = null;
-    const sus = C.suspicion(s);
-    let h = '<h2 id="modalTitle">Accuse a defender</h2><p>If you are right, the Traitor is cast out and a white sword is seated. ' +
-      'If you are wrong, the accused loses their next turn and a black sword is seated.</p><div class="pick">';
-    s.party.forEach((p, i) => {
-      if (!p.alive || p.exiled || i === s.active) return;
-      h += `<button type="button" data-i="${i}"><div class="portrait"><img src="${portraitUrl(i)}" alt=""></div>${esc(dname(i))}<br><small>named ${sus[i]}/${s.rumors.length}</small></button>`;
-    });
-    h += '</div><div class="modal-actions"><button type="button" data-a="cancel">Cancel</button><button type="button" class="danger" data-a="ok" disabled>Accuse</button></div>';
-    openModal(h);
-    const card = $('modalCard');
-    card.querySelectorAll('.pick button').forEach(b => b.onclick = () => {
-      pick = +b.dataset.i;
-      card.querySelectorAll('.pick button').forEach(x => x.classList.toggle('sel', x === b));
-      card.querySelector('[data-a="ok"]').disabled = false;
-    });
-    card.querySelector('[data-a="cancel"]').onclick = closeModal;
-    card.querySelector('[data-a="ok"]').onclick = () => { closeModal(); if (pick != null) act(() => perform('accuse', pick)); };
-  }
-
+  const { openAccuse, openPlot } = window.CitadelDecisions({ C, $, state: () => game, inquest, isTraitorMe, openModal, closeModal, suitIcon, esc, portraitUrl, dname, act, perform });
   // ---------- record ----------
   const STATS_KEY = 'citadel-stats-v1';
   function readStats() {
@@ -1408,52 +1353,7 @@
   }
 
   // ---------- campaign: five linked games of rising difficulty ----------
-  const CAMPAIGN_KEY = 'citadel-campaign-v1';
-  const CHAPTERS = [
-    { title: 'The First Night', size: 4, diff: 'easy', seed: 1101 },
-    { title: 'Smoke on the Pass', size: 5, diff: 'easy', seed: 1102 },
-    { title: 'The Whispering Court', size: 5, diff: 'normal', seed: 1103 },
-    { title: 'Iron Rain', size: 6, diff: 'normal', seed: 1104 },
-    { title: 'The Last Wall', size: 5, diff: 'hard', seed: 1105 }
-  ];
-  function readCampaign() {
-    try { return Object.assign({ chapter: 0, done: false }, JSON.parse(localStorage.getItem(CAMPAIGN_KEY)) || {}); } catch (e) { return { chapter: 0, done: false }; }
-  }
-  function saveCampaign(c) { try { localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(c)); } catch (e) { /* ignore */ } }
-  function campaignRow() {
-    const c = readCampaign();
-    if (c.done) return '<h3>Campaign</h3><div class="daily camp-row" style="' + campBg(CHAPTERS.length) + '"><div><b>All five chapters won</b><small>A legend of the Citadel.</small></div><button type="button" data-a="camp">Start again</button></div>';
-    const ch = CHAPTERS[c.chapter], wards = Math.min(C.WARD_MAX, c.chapter);
-    return `<h3>Campaign</h3><div class="daily camp-row" style="${campBg(c.chapter + 1)}"><div><b>Chapter ${c.chapter + 1} of ${CHAPTERS.length}: ${esc(ch.title)}</b>` +
-      `<small>${ch.size} defenders, ${ch.diff}.${wards ? ` Your veterans start with ${wards} ward${wards > 1 ? 's' : ''}.` : ''}</small></div>` +
-      `<button type="button" data-a="camp">Play chapter ${c.chapter + 1}</button></div>`;
-  }
-  function startCampaign() {
-    let c = readCampaign();
-    if (c.done) { c = { chapter: 0, done: false }; saveCampaign(c); }
-    const ch = CHAPTERS[c.chapter];
-    delete $('modal').dataset.lock; closeModal();
-    leaveOnline(); ui.preview = false;
-    const g = C.createGame({ seed: ch.seed, partySize: ch.size, difficulty: ch.diff });
-    g.campaign = c.chapter + 1;
-    g.ward = Math.min(C.WARD_MAX, c.chapter);            // the perk for every chapter already won
-    startFrom(g);
-    toast(`Campaign chapter ${g.campaign}: ${ch.title}`, 'win');
-    chronicle({ type: 'chapter', icon: CI.complete, title: ch.title, text: `Chapter ${g.campaign} of ${CHAPTERS.length}`, tone: 'win', img: chapterArt(g.campaign) });
-    maybeStartTour();
-  }
-  function recordCampaign(s) {
-    if (!s.campaign || !s.over) return '';
-    const c = readCampaign();
-    if (c.done || c.chapter !== s.campaign - 1) return '';
-    if (!s.over.win) return `<p class="record">Campaign chapter ${s.campaign} was lost. Try it again from the setup screen.</p>`;
-    c.chapter++;
-    if (c.chapter >= CHAPTERS.length) { c.done = true; c.chapter = CHAPTERS.length - 1; }
-    saveCampaign(c);
-    return c.done ? '<p class="record"><b>The campaign is won.</b> All five chapters held. A legend of the Citadel.</p>'
-      : `<div class="next-chapter"><img src="${chapterArt(c.chapter + 1)}" alt=""><p class="record">Chapter ${s.campaign} won. Next: <b>${esc(CHAPTERS[c.chapter].title)}</b>, with one more ward for your veterans.</p></div>`;
-  }
-
+  const { readCampaign, campaignRow, startCampaign, recordCampaign } = window.CitadelCampaign({ C, $, ui, esc, campBg, chapterArt, closeModal, leaveOnline, startFrom, toast, chronicle, CI, maybeStartTour });
   // ---------- achievements (kept on this device) ----------
   const ACH_KEY = 'citadel-ach-v1';
   const ACHIEVEMENTS = [
@@ -1539,7 +1439,7 @@
       `<img class="tr-face" src="assets/${td.img}.webp" alt="Portrait of ${esc(td.name)}">` +
       `<div><small>The Traitor was</small><b>${esc(dname(s.traitor))}</b><span>${s.traitorRevealed ? 'Unmasked by the defenders' : 'Never found'}</span></div></div>` : '';
     $('modal').dataset.lock = '1';
-    openModal(`${hero}<p>${esc(o.reason)}</p>${reveal}${notes}${replay}${stats}${dailyNote}` +
+    openModal(`${hero}<p>${esc(o.reason)}</p>${reveal}${inquest.reveal(s)}${notes}${replay}${stats}${dailyNote}` +
       '<div class="modal-actions"><button type="button" class="ghost" data-a="replay">Replay</button>' + (online ? '' : `<button type="button" class="ghost" data-a="share">${s.daily ? 'Copy result' : 'Copy challenge link'}</button>`) +
       '<button type="button" class="ghost" data-a="view">View board</button><button type="button" class="primary" data-a="again">' +
       (online ? 'Leave game' : 'Play again') + '</button></div>');
@@ -1564,15 +1464,15 @@
     const diffs = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']].map(([k, l]) => `<button type="button" data-diff="${k}" class="${k === df ? 'sel' : ''}">${l}</button>`).join('');
     $('modal').dataset.lock = '1';
     openModal(`<div class="setup-hero"><img src="${SCENE_ART.muster}" alt=""><h2 id="modalTitle">Shadows of the Citadel</h2></div>` +
-      '<p>The enemy is at the gates, and one of your own is feeding them. Finish quests to seat <b>7 white swords</b>. ' +
+      '<p class="prologue">One defender serves the enemy. Complete quests to seat <b>7 white swords</b>. ' +
       'Six black swords or twelve siege engines and the Citadel falls.</p>' +
-      '<h3>Defenders</h3><div class="choice-row" id="sizeRow">' + sizes + '</div>' +
-      '<h3>Difficulty</h3><div class="choice-row" id="diffRow">' + diffs + '</div>' +
+      '<div class="setup-body"><div><div class="setup-choices"><div><h3>Defenders</h3><div class="choice-row" id="sizeRow">' + sizes + '</div></div>' +
+      '<div><h3>Difficulty</h3><div class="choice-row" id="diffRow">' + diffs + '</div></div></div>' +
       '<h3>Your defenders <small style="text-transform:none;letter-spacing:0;color:var(--muted)" id="pickNote"></small></h3>' +
       '<div class="pick-row" id="pickRow"></div>' +
       '<h3>Seed <small style="text-transform:none;letter-spacing:0;color:var(--muted)">(optional: same seed = same game)</small></h3>' +
       '<input id="seedInput" class="seed-input" inputmode="numeric" maxlength="10" placeholder="random" aria-label="Game seed">' +
-      statsLine() + dailyRow() + campaignRow() +
+      '</div><div class="setup-modes">' + dailyRow() + campaignRow() + statsLine() + '</div></div>' +
       '<div class="modal-actions">' +
       '<button type="button" class="ghost" data-a="rules">How to play</button>' +
       '<button type="button" class="ghost" data-a="practice" title="A short easy game with a coach that tells you what to do">Practice (guided)</button>' +
@@ -1632,41 +1532,7 @@
     };
   }
 
-  function openRules(back) {
-    openModal('<h2 id="modalTitle">How to play</h2>' +
-      '<h3>Goal</h3><ul><li>Seat <b>7 white swords</b> on the wheel by completing quests.</li>' +
-      '<li>You lose at <b>6 black swords</b>, <b>12 siege engines</b>, or if every defender falls.</li></ul>' +
-      '<h3>Each turn</h3><ul><li><b>Shadow:</b> a Shadow card is drawn first (siege, wounds, treachery...).</li>' +
-      '<li><b>Heroic:</b> the active defender takes 2 actions: move, play cards on a quest, gather supplies, rest, or accuse.</li>' +
-      '<li>Playing cards: up to 3. A card matching the quest\'s favoured suit is worth 2, others 1.</li>' +
-      '<li><b>Suit powers:</b> play <b>two cards of the same suit</b> in one play and that suit\'s power triggers as well. ' +
-        '<b>Blade</b> Charge pushes the siege back one. <b>Shield</b> Ward absorbs the next wound anyone takes (hold up to two). ' +
-        '<b>Scroll</b> Lore gives the quest one more round. <b>Boot</b> Swift makes the play cost no action. Choose your pairs.</li>' +
-      '<li><b>Give card:</b> pass one card to a defender standing in the same place (1 action).</li>' +
-      '<li><b>Sortie</b> (at the Citadel): ride out with 1 to 3 cards, Blades worth 2, others 1. Beat an eight-sided die and a siege engine burns; fail and you are wounded.</li>' +
-      '<li><b>Tend wounds:</b> discard two cards of one suit to heal 1, yourself or someone standing with you, anywhere. <b>Rest</b> at the Citadel heals everyone there.</li>' +
-      '<li><b>Press on:</b> once per turn, lose 1 health for one more action (never from your last point).</li>' +
-      '<li><b>Hand limit 7:</b> you may hold more during your turn. At its end, choose what to <b>Discard</b>, or the oldest cards go.</li>' +
-      '<li><b>Hint</b> suggests a sensible next step. <b>Undo</b> takes back an action, but not one that drew cards.</li>' +
-      '<li>Quests have a deadline in rounds. Miss it and a black sword is seated.</li>' +
-      '<li>Finishing a quest seats a white sword, pushes the siege back one, and everyone draws a card.</li></ul>' +
-      '<h3>Defenders</h3><ul><li>Choose your defenders on the start screen (or let them be dealt). Select any portrait, in play or before, to read their sheet.</li>' +
-      '<li>Each has a <b>power</b> that is always on and a <b>Feat</b>: a free deed they can use once per game, on their own turn.</li></ul>' +
-      '<h3>The Traitor</h3><ul><li>One defender secretly serves the enemy and sabotages quests and gates.</li>' +
-      '<li>A sabotage springs at the <b>start of a turn</b>, on anyone\'s turn, so its timing tells you nothing.</li>' +
-      '<li>Each sabotage produces a rumor: a short list of who was near. The Traitor is <b>always</b> on it, so compare rumors.</li>' +
-      '<li>Accuse a defender: right seats a white sword and ends the sabotage; wrong stuns them and seats a black sword. ' +
-        'A Traitor who falls in battle is unmasked and seats no black sword.</li>' +
-      '<li><b>Do not leave them hidden.</b> If the Traitor is still hidden when the 7th white sword is seated, they betray you at the last: one white sword turns black and the fight goes on.</li></ul>' +
-      '<h3>Online</h3><ul><li>Each friend controls one defender; empty seats are played by bots.</li>' +
-      '<li>If the Traitor is a person, they secretly <b>lay a plot</b> (free) against a mission or the gates; it springs a few turns later. Their role is shown only to them.</li>' +
-      '<li>If the host closes the page, they can <b>Resume hosted game</b> from the start screen and invite everyone back.</li></ul>' +
-      '<h3>Keys</h3><p><b>1-9</b> select a card, <b>P</b>/<b>Enter</b> play, <b>G</b> gather, <b>R</b> rest, <b>H</b> hint, <b>U</b> undo, <b>E</b> end turn.</p>' +
-      '<div class="modal-actions"><button type="button" class="ghost" data-a="tour">Guided tour</button><button type="button" class="primary" data-a="back">Got it</button></div>');
-    $('modalCard').querySelector('[data-a="back"]').onclick = () => { closeModal(); if (back) back(); };
-    $('modalCard').querySelector('[data-a="tour"]').onclick = () => { closeModal(); startTour(); };
-  }
-
+  const { openRules } = window.CitadelRules({ $, openModal, closeModal, startTour });
   function openSettings() {
     const pct = Math.round(SET.volume * 100);
     openModal('<h2 id="modalTitle">Settings</h2>' +
@@ -1730,12 +1596,14 @@
       const r = t.getBoundingClientRect(), pad = 6;
       spot.style.display = 'block';
       Object.assign(spot.style, { left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
-      const cw = Math.min(340, vw - 24), ch = card.offsetHeight || 180;
+      const cw = Math.min(340, document.documentElement.clientWidth - 24);
       card.style.width = cw + 'px';
+      const ch = card.offsetHeight || 180;
       let x, y;
       if (r.bottom + ch + 16 < vh) { y = r.bottom + 14; x = r.left; }                       // below
       else if (r.top - ch - 16 > 0) { y = r.top - ch - 14; x = r.left; }                       // above
       else if (r.left - cw - 16 > 0) { y = Math.max(12, r.top); x = r.left - cw - 14; }      // left
+      else if (r.right + cw + 16 < vw) { y = Math.max(12, r.top); x = r.right + 14; }
       else { y = Math.max(12, vh - ch - 16); x = 12; }
       card.style.left = Math.max(12, Math.min(x, vw - cw - 12)) + 'px';
       card.style.top = Math.max(12, Math.min(y, vh - ch - 12)) + 'px';
@@ -1793,12 +1661,12 @@
   // ---------- weather ----------
   const weather = { kind: 'clear', drops: [], raf: 0 };
 
-  function setWeather() {
+  function setWeather(phase, level) {
     const s = game;
-    const kind = s.siege >= 8 ? 'storm' : s.siege >= 4 ? 'rain' : 'clear';
-    $('weatherLabel').textContent = kind === 'storm' ? 'Storm' : kind === 'rain' ? 'Rain' : 'Clear';
-    $('dim').style.opacity = Math.min(0.55, C.count(s, 'black') * 0.09 + (kind === 'storm' ? 0.15 : 0)).toFixed(2);
-    if (window.CitadelAmbience) window.CitadelAmbience.update({ siege: s.siege, black: C.count(s, 'black'), storm: kind === 'storm' ? 2 : kind === 'rain' ? 1 : 0 });
+    const kind = ['clear','rain','storm'][level];
+    $('weatherLabel').textContent = phase === 'dawn' ? 'Dawn' : phase === 'fallen' ? 'Fallen' : kind === 'storm' ? 'Storm' : kind === 'rain' ? 'Rain' : 'Clear';
+    $('dim').style.opacity = ({ watch: '0', assault: '.06', breach: '.1', dawn: '0', fallen: '.17' })[phase];
+    if (window.CitadelAmbience) window.CitadelAmbience.update({ phase, siege: s.siege, black: C.count(s, 'black'), storm: kind === 'storm' ? 2 : kind === 'rain' ? 1 : 0 });
     if (kind === weather.kind) return;
     weather.kind = kind;
     startRain();
@@ -2170,12 +2038,13 @@
 
   // ---------- boot ----------
   function startFrom(g) {
+    clearTimeout(ui.endTimer);
     game = g;
     ui.selectedSlot = null; ui.picked = []; ui.shownLog = 0; ui.prev = null; ui.endShown = false; ui.expKey = null; ui.undo = []; ui.coach = false; ui.rumorCount = null;
     closeExpedition(true);
     clearChronicle();
     $('log').innerHTML = '';
-    weather.kind = 'clear';
+    weather.kind = null;
     flash('');
     render();
   }

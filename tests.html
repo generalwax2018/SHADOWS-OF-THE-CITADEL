@@ -543,17 +543,44 @@ test('mage sees next shadow card, others do not', () => {
   eq(C.nextShadowPeek(t), null);
 });
 
+test('repeated testimony cannot clear the active seat', () => {
+  const s = fresh(1, 3);
+  s.traitor = 0; s.rumors = [[0,1],[1,0]];
+  eq(C.suspects(s).length, 2);
+  ok(C.suggest(s).type !== 'accuse');
+  s.rumors.push([0,2]);
+  ok(C.suggest(s).type !== 'accuse');
+  s.active = 1;
+  eq(C.suggest(s).target, 0);
+});
+test('oaths and plot timing stay private until the reveal', () => {
+  const s = fresh(42);
+  s.incidents = [{turn: 4, laid: 2, blow: 'gate'}];
+  s.traitorHuman = true;
+  const v = C.redact(s, 1);
+  eq(v.oaths.filter(Boolean).length, 1);
+  ok(C.oath(v,1) && !C.oath(v,0));
+  ok(!('laid' in v.incidents[0]) && !('traitorHuman' in v));
+  s.over = {win:true};
+  const end = C.redact(s,1);
+  eq(end.incidents[0].laid,2); eq(end.oaths.filter(Boolean).length,5);
+});
+test('reinforcements can overrun the walls before the Shadow draw', () => {
+  const s = fresh(7);
+  s.turn = C.siegeInterval(s)-1; s.siege = 11;
+  const cards = s.shadowDeck.length;
+  C.endTurn(s);
+  eq(s.siege,12); ok(s.over && !s.over.win); eq(s.shadowDeck.length,cards);
+  eq(C.siegeInterval({difficulty:'easy'}),0);
+});
+
 // ---------- bot simulation: balance check ----------
 function bot(s) {
   let guard = 0;
   while (!s.over && s.actionsLeft > 0 && guard++ < 12) {
     const idx = s.active, p = s.party[idx];
-    // accuse the only defender present in every rumor, once there are 2+ rumors
-    if (s.rumors.length >= 2 && !s.traitorRevealed) {
-      const sus = C.suspicion(s);
-      const top = sus.map((n, i) => [n, i]).filter(([n, i]) => n === s.rumors.length && i !== idx && s.party[i].alive && !s.party[i].exiled);
-      if (top.length === 1 && C.accuse(s, top[0][1]).ok) continue;
-    }
+    const top = C.suspects(s);
+    if (top.length === 1 && top[0] !== idx && C.accuse(s, top[0]).ok) continue;
     if (p.hp <= 1 && p.loc === C.CITADEL && C.rest(s).ok) continue;
     { const h = C.suggest(s); if (h && h.type === 'feat' && C.feat(s, h.arg).ok) continue; if (h && h.type === 'tend' && C.tend(s, h.cards, h.target).ok) continue; if (h && h.type === 'sortie' && C.sortie(s, h.cards).ok) continue; }
     const here = p.loc >= 0 ? s.quests[p.loc] : null;

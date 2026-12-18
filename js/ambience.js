@@ -28,6 +28,12 @@
     mk('glint g-col', under); mk('glint g-wheel', under);
     mk('siege-glow', under);
 
+    ['night', 'blood', 'sunrise'].forEach(cls => mk('sky-light ' + cls, under));
+    A.fire = document.createElement('canvas');
+    A.fire.className = 'battlements';
+    under.appendChild(A.fire);
+    A.flames = A.fire.getContext('2d');
+
     // above everything on the board, but click-through: vignette, lantern, embers
     const over = mk('amb amb-over', stage, stage.querySelector('#expedition'));
     mk('lantern', over);
@@ -61,6 +67,10 @@
     A.w = Math.max(1, Math.round(r.width)); A.h = Math.max(1, Math.round(r.height));
     A.cv.width = A.w * dpr; A.cv.height = A.h * dpr;
     A.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    A.fire.width = Math.round(A.w * .41 * dpr);
+    A.fire.height = Math.round(A.h * .4 * dpr);
+    A.flames.setTransform(A.fire.width / 410, 0, 0, A.fire.height / 400, 0, 0);
+    paintWalls(0);
   }
 
   // where the lit siege dots are, in stage pixels (cached for a moment, they only move on resize)
@@ -85,16 +95,59 @@
     });
   }
 
+  // Coordinates are thousandths of the painted board. Smoke drifts away from the wall.
+  const fires = [[136,205],[299,182],[175,152],[251,134],[202,209],[321,210],[224,109],[274,201],[121,174]];
+  function paintWalls(time) {
+    const c = A.flames;
+    c.clearRect(0,0,410,400);
+    const count = { watch:0, assault:2, breach:6, fallen:9, dawn:0 }[A.phase] || 0;
+    if (!count) return;
+    function pool(x,y,r,center,edge) {
+      const g = c.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,center); g.addColorStop(1,edge);
+      c.fillStyle = g; c.fillRect(x-r,y-r,r*2,r*2);
+    }
+    for (let i=0; i<count; i++) {
+      const [x,y] = fires[i];
+      const t = time + i*13;
+      for (let j=0; j<9; j++) {
+        const p = (t*.18 + j/9) % 1;
+        const a = .66*(1-p);
+        pool(x + p*(35+13*Math.sin(i)) + Math.sin(t*2+j)*5, y-14-p*132, 12+p*39,
+          'rgba(19,15,18,'+a+')','rgba(28,22,21,0)');
+      }
+      // Charred breaches with fractured edges.
+      c.fillStyle = '#100d0cd9';
+      c.beginPath(); c.moveTo(x-11,y-6); c.lineTo(x-4,y+9); c.lineTo(x-6,y+18);
+      c.lineTo(x+1,y+11); c.lineTo(x+3,y+29); c.lineTo(x+5,y+12); c.lineTo(x+13,y-5); c.fill();
+      c.globalCompositeOperation = 'lighter';
+      pool(x,y,47+Math.cos(t*6)*6,'#f74a06ac','#c5370000');
+      for (let j=-3; j<=3; j++) {
+        const u=x+j*3, v=y+3*Math.sin(j*i), h=(21-3*Math.abs(j))*(1+.27*Math.sin(9*t+j*8)+.17*Math.cos(t*5-j));
+        const drift=4*Math.sin(t*4+j);
+        const g=c.createLinearGradient(u,v,u,v-h);
+        g.addColorStop(0,'#ffd662');g.addColorStop(.45,'#ff5c08c0');g.addColorStop(1,'#e83c0000');
+        c.fillStyle=g;c.beginPath();c.moveTo(u-3,v);
+        c.quadraticCurveTo(u-4+drift,v-h*.4,u+drift,v-h);
+        c.quadraticCurveTo(u+2+drift,v-h*.6,u+3,v); c.fill();
+      }
+      c.globalCompositeOperation = 'source-over';
+    }
+  }
+
   function frame(t) {
     A.raf = requestAnimationFrame(frame);
     const dt = Math.min(.05, (t - (A.last || t)) / 1000);
     A.last = t;
+    if (A.phase !== 'watch' && A.phase !== 'dawn' && t - (A.lastFire || 0) > 42) {
+      paintWalls(t / 1000); A.lastFire = t;
+    }
     const ctx = A.ctx;
     ctx.clearRect(0, 0, A.w, A.h);
 
     // emit: more engines and a storm mean more sparks
     const dots = litDots();
-    const rate = dots.length * (A.storm ? 1.6 : 1) * .55;       // sparks per second overall
+    const rate = A.phase === 'dawn' ? 0 : dots.length * (A.storm ? 1.6 : 1) * .55;       // sparks per second overall
     A.acc += rate * dt;
     while (A.acc >= 1 && dots.length) {
       A.acc -= 1;
@@ -132,6 +185,7 @@
   function setReduced(r) {
     A.reduced = !!r;
     if (A.stage) A.stage.classList.toggle('amb-still', A.reduced);
+    if (A.flames) paintWalls(0);
     if (A.reduced) { stop(); A.parts.length = 0; if (A.ctx) A.ctx.clearRect(0, 0, A.w, A.h); } else start();
   }
 
@@ -139,6 +193,12 @@
   function update(o) {
     if (!A.stage) return;
     A.siege = o.siege | 0; A.black = o.black | 0; A.storm = o.storm | 0;
+    const next = o.phase || (A.storm === 2 ? 'breach' : A.storm ? 'assault' : 'watch');
+    if (next !== A.phase) {
+      A.phase = next;
+      A.parts.length = 0;
+      paintWalls(0);
+    }
     const st = A.stage.style;
     st.setProperty('--siege', (A.siege / 12).toFixed(2));
     st.setProperty('--ruin', Math.min(1, (A.black / 6) * .7 + (A.siege / 12) * .6).toFixed(2));

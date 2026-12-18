@@ -113,6 +113,7 @@ try {
 
   $sa = Js $A "T.state()"; $sb = Js $B "T.state()"
   Check "guest runs on a redacted view (no rng, no seed)" ($sb.rng -eq 0 -and $sb.seed -eq 0) "rng=$($sb.rng) seed=$($sb.seed)"
+  Check "guest gets only its own oath" ((Js $B "window.__citadel.game.oaths.filter(Boolean).length === 1 && !!window.__citadel.game.oaths[1]") -eq $true)
   Check "guest knows its own seat" ($sb.viewer -eq 1)
   $bIsTraitor = $roleB -like '*Traitor*'
   if ($GuestTraitor) { Check "scenario: guest role screen says Traitor" $bIsTraitor }
@@ -178,12 +179,13 @@ try {
   Check "an out-of-turn lock check ran" ($outOfTurnChecked)
 
   # ---------- both players see the result ----------
-  $endA = Js $A "T.wait(() => /Victory|Defeat/.test(T.el('modalCard').innerText) && T.el('modalCard').querySelector('h2').innerText, 15000, 'host end modal')"
-  $endB = Js $B "T.wait(() => /Victory|Defeat/.test(T.el('modalCard').innerText) && T.el('modalCard').querySelector('h2').innerText, 15000, 'guest end modal')"
+  $endA = Js $A "T.wait(() => /^(Victory|Defeat)$/i.test(T.el('modalCard').querySelector('.end-hero h2')?.innerText) && T.el('modalCard').querySelector('.end-hero h2').innerText, 15000, 'host end modal')"
+  $endB = Js $B "T.wait(() => /^(Victory|Defeat)$/i.test(T.el('modalCard').querySelector('.end-hero h2')?.innerText) && T.el('modalCard').querySelector('.end-hero h2').innerText, 15000, 'guest end modal')"
   Check "host and guest both see the same result" ($endA -eq $endB) "$endA vs $endB"
   $sb = Js $B "T.state()"
   Check "the Traitor is revealed to the guest at the end" ($sb.traitor -ge 0)
   Check "the seed is revealed at the end" ($sb.seed -ne 0)
+  Check "both players see all oaths at the end" ((Js $A "T.el('modalCard').querySelectorAll('.pledges .oath').length === window.__citadel.game.party.length") -and (Js $B "T.el('modalCard').querySelectorAll('.pledges .oath').length === window.__citadel.game.party.length"))
   Check "final scores agree" ($sa.white -eq $sb.white -and $sa.black -eq $sb.black -and $sa.siege -eq $sb.siege) "A=$($sa.white)/$($sa.black)/$($sa.siege) B=$($sb.white)/$($sb.black)/$($sb.siege)"
   $leave = Js $B "T.hasBtn(/Leave game/)"
   Check "online games offer 'Leave game' instead of challenge links" ($leave -eq $true)

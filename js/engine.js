@@ -124,6 +124,29 @@
     return shuffle(s, deck);
   }
 
+  const OATHS = {
+    steward: { title: 'The open hand', text: 'Give an ally a card', goal: 1 },
+    vanguard: { title: 'First through the gate', text: 'Contribute 6 progress', goal: 6 },
+    sentinel: { title: 'Keeper of the wall', text: 'Win a sortie or trigger Charge', goal: 1 },
+    heir: { title: 'A name to remember', text: 'Use your feat and contribute 3 progress', goal: 3 }
+  };
+  function oath(s, i) {
+    const id = s.oaths && s.oaths[i], def = OATHS[id];
+    if (!def) return null;
+    const progress = s.stats?.progress?.[i] || 0;
+    const value = id === 'vanguard' || id === 'heir' ? progress :
+      s.deeds.filter(d => d.actor === i && d.kind === id).length;
+    const needsFeat = id === 'heir' && !s.party[i].featUsed;
+    return { ...def, value: Math.min(value, def.goal), needsFeat, done: value >= def.goal && !needsFeat };
+  }
+  function deed(s, kind, text) {
+    (s.deeds ||= []).push({ actor: s.active, turn: s.turn, kind, text });
+  }
+  // Longer games with larger parties already draw more Shadow cards.
+  function siegeInterval(s) {
+    return s.difficulty === 'easy' ? 0 : [4, 6, 9, 13, 18][s.party.length - 3];
+  }
+
   function createGame(opts) {
     opts = opts || {};
     const size = Math.max(3, Math.min(7, opts.partySize || 5));
@@ -173,6 +196,12 @@
 
     s.shadowDeck = buildShadowDeck(s);
     say(s, 'The shadows gather. Defend the Citadel. One of you serves the enemy.', '');
+    // Independent stream keeps the existing deck order intact.
+    const oathRng = { rng: s.rng ^ 0x76543210 };
+    const oathDeck = Object.keys(OATHS);
+    s.oaths = s.party.map(() => oathDeck[randInt(oathRng, oathDeck.length)]);
+    s.deeds = [];
+    s.incidents = [];
     beginTurn(s);
     return s;
   }
@@ -309,7 +338,7 @@
 
   // A sabotage never strikes where the Traitor stands (that would point straight at them). It hits the
   // chosen mission if it still has progress, otherwise a random mission with progress, otherwise the siege.
-  function sabotage(s, target) {
+  function sabotage(s, target, laid) {
     if (s.traitorRevealed) return;
     const t = s.party[s.traitor];
     if (!t || !t.alive || t.exiled) return;
@@ -319,8 +348,10 @@
       const worked = s.quests.map((q, i) => (q && q.progress > 0 ? i : -1)).filter(i => i >= 0);
       if (worked.length) slot = worked[randInt(s, worked.length)];
     }
+    let blow = "Postern opened · +1 siege engine";
     if (slot >= 0) {
       const q = s.quests[slot], lost = Math.min(2, q.progress);
+      blow = `${questDef(q.id).name} · −${lost} progress`;
       q.progress -= lost;
       say(s, `Sabotage at ${questDef(q.id).name}! ${lost} progress is undone.`, 'lose');
     } else {
@@ -332,6 +363,7 @@
     shuffle(s, pool);
     const suspects = [s.traitor].concat(pool.slice(0, rumorSize(s) - 1));
     shuffle(s, suspects);
+    (s.incidents ||= [])[s.rumors.length] = { turn: s.turn, blow, laid };
     s.rumors.push(suspects);
     say(s, `Witnesses saw: ${suspects.map(i => defenderDef(s.party[i].id).name).join(', ')} nearby.`, '');
   }
@@ -340,13 +372,13 @@
   // standing). It is never resolved on the Traitor's own action, so the timing of a sabotage gives nothing away.
   function layPlot(s, target) {
     const n = Math.max(1, livingIdx(s).length);
-    s.plot = { at: s.turn + 1 + randInt(s, n), target: Number.isInteger(target) ? target : null };
+    s.plot = { laid: s.turn, at: s.turn + 1 + randInt(s, n), target: Number.isInteger(target) ? target : null };
   }
   function springPlot(s) {
     if (!s.plot || s.over || s.turn < s.plot.at) return;
-    const target = s.plot.target;
+    const { target, laid } = s.plot;
     s.plot = null;
-    sabotage(s, target);
+    sabotage(s, target, laid);
     checkEnd(s);
   }
 
@@ -508,6 +540,12 @@
     s.pressedOn = false;
     const nm = defenderDef(s.party[s.active].id).name;
     say(s, `-- Turn ${s.turn}: ${nm} --`, 'turn');
+    const interval = siegeInterval(s);
+    if (interval && s.turn % interval === 0) {
+      addSiege(s, 1);
+      say(s, 'Reinforcements reach the walls. +1 siege engine.', 'lose');
+      if (s.over) return;
+    }
     drawShadow(s);
     if (s.over) return;
     springPlot(s);                                               // a plot laid earlier may spring now, on anyone's turn
@@ -645,7 +683,7 @@
     powers.forEach(su => {
       if (s.stats) s.stats.powers = (s.stats.powers || 0) + 1;
       const pw = POWERS[su];
-      if (su === 'blade') { if (s.siege > 0) addSiege(s, -1); say(s, `Blade pair, ${pw.name}: the siege falls back.`, 'win'); }
+      if (su === 'blade') { deed(s, 'sentinel', 'Led a Blade charge'); if (s.siege > 0) addSiege(s, -1); say(s, `Blade pair, ${pw.name}: the siege falls back.`, 'win'); }
       else if (su === 'shield') { s.ward = Math.max(s.ward || 0, Math.min(WARD_MAX, (s.ward || 0) + 1)); /* never lowers a Wall of Shields */ say(s, `Shield pair, ${pw.name}: a ward is raised (${s.ward}).`, 'win'); }
       else if (su === 'scroll') { quest.timer += 1; say(s, `Scroll pair, ${pw.name}: ${def.name} gains a round.`, 'win'); }
       else if (su === 'boot') { say(s, `Boot pair, ${pw.name}: no action spent.`, 'win'); }
@@ -732,6 +770,7 @@
     const nm = defenderDef(p.id).name;
     if (total > roll) {
       addSiege(s, -1);
+      deed(s, 'sentinel', 'Burned a siege engine');
       if (s.stats) s.stats.sorties = (s.stats.sorties || 0) + 1;
       say(s, `Sortie! ${nm} rides out (${total} against ${roll}) and a siege engine burns.`, 'win');
     } else {
@@ -784,6 +823,7 @@
     if (target === s.active) return fail('You cannot accuse yourself.');
     spend(s, 1);
     const nm = defenderDef(t.id).name;
+    (s.accusations ||= []).push({ turn: s.turn, actor: s.active, target, correct: target === s.traitor });
     if (target === s.traitor) {
       t.exiled = true;
       s.traitorRevealed = true;
@@ -791,6 +831,7 @@
       say(s, `${nm} is the Traitor! Cast out of the Citadel. A white sword is seated.`, 'win');
       addSword(s, 'white');
     } else {
+      if (!(s.cleared ||= []).includes(target)) s.cleared.push(target);
       t.stunned = true;
       say(s, `${nm} is innocent! Shaken by the accusation, they lose their next turn. A black sword is seated.`, 'lose');
       addSword(s, 'black');
@@ -827,7 +868,12 @@
     if (!s.over) v.seed = 0;
     const insider = viewer === s.traitor && !s.traitorRevealed;
     if (!s.over && !s.traitorRevealed && viewer !== s.traitor) v.traitor = -1;
-    if (!insider) delete v.plot;
+    if (!insider && !s.over) delete v.plot;
+    delete v.traitorHuman;
+    if (!s.over) {
+      if (v.oaths) v.oaths = v.oaths.map((id, i) => i === viewer ? id : null);
+      (v.incidents || []).forEach(event => { if (event) delete event.laid; });
+    }
     v.viewer = viewer;
     return v;
   }
@@ -842,6 +888,7 @@
     if (to.hand.length >= HAND_LIMIT) return fail('Their hand is full.');
     const k = from.hand.findIndex(c => c.id === cardId);
     if (k < 0) return fail('That card is not in your hand.');
+    deed(s, 'steward', 'Supplied ' + defenderDef(to.id).name);
     to.hand.push(from.hand.splice(k, 1)[0]);
     spend(s, 1);
     say(s, `${defenderDef(from.id).name} passes a card to ${defenderDef(to.id).name}.`);
@@ -881,10 +928,9 @@
     const idx = s.active, p = s.party[idx];
     if (s.actionsLeft <= 0) return { type: 'end', text: 'No actions left. End your turn.' };
 
-    if (s.rumors.length >= 2 && !s.traitorRevealed) {
-      const sus = suspicion(s);
-      const top = s.party.map((_, i) => i).filter(i => sus[i] === s.rumors.length && i !== idx && s.party[i].alive && !s.party[i].exiled);
-      if (top.length === 1) return { type: 'accuse', target: top[0], text: `${defenderDef(s.party[top[0]].id).name} is named in every rumor. Accuse them.` };
+    if (s.rumors.length && !s.traitorRevealed) {
+      const top = suspects(s);
+      if (top.length === 1 && top[0] !== idx) return { type: 'accuse', target: top[0], text: `${defenderDef(s.party[top[0]].id).name} is named in every rumor. Accuse them.` };
     }
     const fs = suggestFeat(s);
     if (fs) return fs;
@@ -935,7 +981,9 @@
       case 'requisition': return living.reduce((n, i) => n + s.party[i].hand.length, 0) <= living.length * 2 ? use('hands are running thin.') : null;
       case 'warcry': return s.siege >= 7 && p.hp >= 2 ? use('the siege is closing in.') : null;
       case 'bulwark': return !s.ward && living.some(i => s.party[i].hp <= 1) ? use('someone is one wound from falling.') : null;
-      case 'dispel': case 'scout': return (s.siege >= 9 || count(s, 'black') >= 4) ? use('one more blow could end it.') : null;
+      case 'dispel': case 'scout':
+        if (f.id === 'scout' ? !s.shadowDeck.length : s.dispel) return null;
+        return (s.siege >= 9 || count(s, 'black') >= 4) ? use('one more blow could end it.') : null;
       case 'relief': {
         let best = -1;
         s.quests.forEach((q, i) => { if (q && q.timer <= 1 && q.progress >= q.needed / 2 && (best < 0 || q.progress > s.quests[best].progress)) best = i; });
@@ -946,6 +994,12 @@
   }
 
   // Suspicion tally for the UI: how many rumors name each defender.
+  // A seat unable to accuse itself can still be the culprit.
+  function suspects(s) {
+    if (!s.rumors.length || s.traitorRevealed) return [];
+    const tally = suspicion(s);
+    return livingIdx(s).filter(i => tally[i] === s.rumors.length && !(s.cleared || []).includes(i));
+  }
   function suspicion(s) {
     const out = s.party.map(() => 0);
     s.rumors.forEach(r => r.forEach(i => { out[i]++; }));
@@ -957,7 +1011,7 @@
     DEFENDERS, QUEST_DEFS, DIFFICULTY, SIZE_NEED,
     createGame, move, contribute, contributeValue, drawAction, rest, accuse, give, endTurn, sabotageAction, discard,
     sortie, sortieValue, sortieChance, SORTIE_DIE, tend, pressOn, feat, SHADOW_NAME,
-    suggest, redact, suspicion, nextShadowPeek, questDef, defenderDef, count, livingIdx, locName, clone, rumorSize
+    oath, siegeInterval, suspects, suggest, redact, suspicion, nextShadowPeek, questDef, defenderDef, count, livingIdx, locName, clone, rumorSize
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Citadel = api;

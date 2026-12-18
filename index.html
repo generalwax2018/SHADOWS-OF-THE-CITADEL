@@ -19,7 +19,8 @@
 <meta property="og:url" content="https://generalwax2018.github.io/SHADOWS-OF-THE-CITADEL/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="assets/board.webp" as="image" type="image/webp">
-<link rel="stylesheet" href="css/style.css?v=20261210b">
+<link rel="stylesheet" href="css/style.css?v=20261217b">
+<link rel="stylesheet" href="css/war-table.css?v=20261217b">
 </head>
 <body>
 <noscript><p style="margin:0;padding:24px;text-align:center;color:#e8e0d0;background:#14100c">Shadows of the Citadel needs JavaScript. Please turn it on for this site and reload.</p></noscript>
@@ -30,7 +31,7 @@
     <span class="chip" title="Rounds played">Round <strong id="round">1</strong></span>
     <span class="chip white" title="Seven white swords wins">White <strong id="white">0</strong>/7</span>
     <span class="chip black" title="Six black swords loses">Black <strong id="black">0</strong>/6</span>
-    <span class="chip siege" title="Twelve siege engines loses">Siege <strong id="siege">0</strong>/12</span>
+    <span class="chip siege" title="At 12 engines the Citadel falls. Reinforcements arrive before Shadow.">Siege <strong id="siege">0</strong>/12<small id="reinforcements"></small></span>
     <span class="chip weather" id="weatherLabel">Clear</span>
     <span class="chip net" id="netChip" hidden></span>
   </div>
@@ -50,10 +51,11 @@
       <img class="board-img" src="assets/board.webp" alt="The Citadel war table" draggable="false">
       <div class="overlay" id="overlay">
         <div class="siege-row" id="siegeRow" aria-hidden="true"></div>
+        <div id="dial" role="img"></div>
         <div class="wheel" id="wheel" aria-hidden="true"></div>
         <div class="deck-label shadow-deck" id="shadowDeck" title="Shadow deck: one card is drawn at the start of every turn"></div>
         <div class="citadel-spot" id="citadelSpot" role="button" tabindex="0" aria-label="The Citadel">
-          <span class="spot-name">The Citadel</span>
+          <span class="spot-name">The Citadel <span id="phaseName"></span></span>
           <div class="tokens" id="tokens-citadel"></div>
         </div>
         <div class="slots" id="slots"></div>
@@ -107,7 +109,7 @@
         <button type="button" role="tab" data-tab="log" aria-selected="false">Chronicle</button>
       </div>
       <div class="tabpane" data-pane="party"><div class="party" id="party"></div></div>
-      <div class="tabpane" data-pane="rumors" hidden><p class="muted-note">Who was near each sabotage</p><div id="rumors" class="rumors"></div></div>
+      <div class="tabpane" data-pane="rumors" hidden><p class="muted-note">Witness reports and deeds</p><div id="rumors" class="rumors"></div></div>
       <div class="tabpane" data-pane="log" hidden><div class="log" id="log" aria-live="polite"></div></div>
     </section>
   </aside>
@@ -118,13 +120,19 @@
   <div class="modal-card" id="modalCard"></div>
 </div>
 
-<script src="js/engine.js?v=20261210b"></script>
-<script src="js/fx.js?v=20261210b"></script>
-<script src="js/missions.js?v=20261210b"></script>
-<script src="js/ambience.js?v=20261210b"></script>
-<script src="js/sound.js?v=20261210b"></script>
-<script src="js/net.js?v=20261210b"></script>
-<script src="js/online.js?v=20261210b"></script>
-<script src="js/ui.js?v=20261210b"></script>
+<script src="js/engine.js?v=20261217b"></script>
+<script src="js/fx.js?v=20261217b"></script>
+<script src="js/missions.js?v=20261217b"></script>
+<script src="js/ambience.js?v=20261217b"></script>
+<script src="js/sound.js?v=20261217b"></script>
+<script src="js/net.js?v=20261217b"></script>
+<script src="js/online.js?v=20261217b"></script>
+<script src="js/war-table.js?v=20261217b"></script>
+<script src="js/board.js?v=20261217b"></script>
+<script src="js/campaign.js?v=20261217b"></script>
+<script src="js/rules.js?v=20261217b"></script>
+<script src="js/inquest.js?v=20261217b"></script>
+<script src="js/decisions.js?v=20261217b"></script>
+<script src="js/ui.js?v=20261217b"></script>
 </body>
 </html>

@@ -75,8 +75,18 @@ You lose if any of these happen:
 - **12 siege engines** surround the Citadel
 - every defender falls
 
+### Reading the board
+
+The sword wheel fills clockwise. A gold socket marks the next seat. Silver blades count toward seven white swords and obsidian blades toward six black swords. The two arcs show how close each side is to its goal.
+
+The Citadel starts on **Night watch**. Four engines or two black swords bring it **Under siege**. Nine engines or four black swords signal the **Last stand**. Pushing back the siege can clear the skies if the black sword count allows it. Victory brings dawn. Defeat leaves the keep in darkness. The fires, rain and incoming shots illustrate the counters and cause no extra damage.
+
+Choose **Settings → Animation → Reduce motion** for a still board with the same scores, fire locations and phase changes.
+
 ### A turn
-1. **Shadow.** A Shadow card is drawn and resolved first: siege engines, an arrow, a whisper that steals a card, the Gate opening, dread that shortens every quest deadline, or treachery from within.
+1. **Shadow.** On Normal and Hard, reinforcements arrive before the Shadow draw. The siege counter shows how many turns remain. Add one engine every 4, 6, 9, 13 or 18 turns for parties of 3, 4, 5, 6 or 7 respectively. Reaching 12 ends the game immediately. Easy has no reinforcements.
+
+   A Shadow card is then drawn and resolved: siege engines, an arrow, a whisper that steals a card, the Gate opening, dread that shortens every quest deadline, or treachery from within.
 2. **Heroic.** The active defender takes **2 actions** (3 for the Cavalry Captain):
    - **Move** to a quest or back to the Citadel
    - **Play cards** on a quest (up to 3). A card matching the quest's favoured suit is worth 2, any other card 1
@@ -151,7 +161,16 @@ Each mission costs progress and has a deadline in rounds.
 - **Complete** it: a white sword is seated, the siege falls back by 1, and every defender draws a card.
 - **Miss the deadline**: a black sword is seated.
 
+### Personal oaths and the Roll of Honour
+
+Each defender draws an optional oath. Give a card, earn six progress, win a sortie or trigger Charge, or combine a feat with three progress, according to your oath. In solo play you see the active defender’s oath. Online you see your own, even while waiting for your turn. Oaths are personal challenges and do not affect victory.
+
+The **Rumors** tab records gifts, successful sorties and Blade charges. The Traitor can earn the same public credit. At the end, open **Personal oaths** to see who kept their word. **Behind the mask** reconstructs the Traitor’s public deeds, plots, sabotage and accusations in turn order.
+
 ### The Traitor
+
+The Watchman and Ferryman can disagree. Combine their names for each attack, then look for names that appear in **every** combined list. Neither witness is always right on their own. The active defender still counts as a suspect. A different defender must make the accusation.
+
 One defender secretly serves the enemy. They sabotage quests and open the gates, and every sabotage produces a **rumor**:
 a short list of defenders seen nearby. **The Traitor is always on the list.** Compare rumors to narrow the field, then accuse.
 - **Right:** the Traitor is exiled, a white sword is seated, and the sabotage stops.
@@ -283,6 +302,9 @@ Every game has a seed. Enter one on the setup screen, or share a link like `inde
 | `index.html`, `css/style.css` | the page and its styling |
 | `js/engine.js` | all the rules: pure logic, no DOM, seedable and saveable |
 | `js/ui.js` | renders engine state onto the painted board, sound/animation effects, lobby screens |
+| `js/war-table.js`, `css/war-table.css`, `js/ambience.js` | sword wheel, board phases, lighting, smoke and fire |
+| `js/board.js`, `js/campaign.js` | board tokens, siege clock and campaign progression |
+| `js/rules.js`, `js/decisions.js`, `js/inquest.js` | rules, accusations, plot choices, testimony, oaths and endgame reconstruction |
 | `js/missions.js` | mission card art and live scenes: the paintings, plus generated animated SVG scenes driven by progress |
 | `js/fx.js` | weather and atmosphere particles (rain, snow, embers, sparks, fog, motes) for the mission windows |
 | `js/sound.js` | synthesized sound effects and ambience (Web Audio, no audio files) |
