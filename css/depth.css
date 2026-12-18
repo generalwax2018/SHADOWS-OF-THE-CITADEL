@@ -83,11 +83,11 @@ html:not(.flat-table,.reduce-motion) .mwin.lost .lv.leaving { animation:embers-o
 html:not(.flat-table,.reduce-motion) .mwin.secured .lv.leaving { animation:sunbreak 1s ease-out forwards; }
 html:not(.flat-table,.reduce-motion) #trail .tchip.fresh { animation:lay-down .64s cubic-bezier(.2,.78,.25,1) both; }
 html:not(.flat-table,.reduce-motion) #trail .path-route i { transition:width .84s; }
-html:not(.flat-table,.reduce-motion) #siegeRow .siege-dot.ignite { animation:approach .85s ease-out both; }
+html:not(.flat-table,.reduce-motion) #siegeRow .siege-dot.ignite { animation:kindle-battery .85s ease-out both; }
 html:not(.flat-table,.reduce-motion) .feat-act.timely { border-color:#f0ca87; box-shadow:inset 0 0 15px #f8b55540; }
 html:not(.flat-table,.reduce-motion) .service { animation:inscribe .6s ease-out; }
 @keyframes low-cloud { from { transform:translateX(-9%); } to { transform:translateX(12%); } }
-@keyframes approach { from { transform:translate(32%,-67%) scale(.62); opacity:.24; } 70% { transform:translate(0,5%); } }
+@keyframes kindle-battery { from { filter:brightness(.55); } 40% { filter:brightness(1.65); } to { filter:brightness(1); } }
 @keyframes lay-down { from { transform:perspective(330px) rotateX(45deg) translateY(-9px); opacity:0; } }
 @keyframes embers-out { 50% { filter:sepia(.75) brightness(.65); } to { opacity:0; transform:translateY(9%); filter:grayscale(1) brightness(.3); } }
 @keyframes sunbreak { 36% { filter:brightness(1.5) sepia(.3); } to { transform:scale(1.05); opacity:0; } }

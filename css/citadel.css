@@ -44,14 +44,16 @@ html.fitted:not(.reduce-motion,.flat-table) .seat.pop .relic { animation:seat-re
 @keyframes seat-relic { from{ opacity:.3; transform:perspective(400px) translateY(-32%) rotateY(64deg) scale(1.6) } 65%{transform:translateY(2%)} to{transform:none} }
 /* Battery markers remain attached to the trebuchets. */
 #siegeRow { position:absolute; inset:0; width:auto; transform:none; pointer-events:none; display:block; }
-#siegeRow .siege-dot { position:absolute; left:var(--x); top:var(--y); translate:-50% -50%; width:2.72cqw; height:2.72cqw; opacity:.96; border:.23cqw ridge #997343; background:radial-gradient(#2a170e,#0b0806); box-shadow:0 .2cqw .45cqw #000; }
+#siegeRow .siege-dot { position:absolute; left:var(--x); top:var(--y); translate:-50% -50%; width:var(--w); height:var(--h); opacity:.96; border:.23cqw ridge #997343; background:radial-gradient(#2a170e,#0b0806); box-shadow:0 .2cqw .45cqw #000; }
 .batteries { position:absolute; right:.3%; top:0; min-width:36%; padding:.72cqw 1.35cqw 1cqw 3cqw; text-align:right; text-transform:uppercase; font:600 1.05cqw 'Segoe UI',sans-serif; color:#e6d0a5; background:linear-gradient(#16130ff7,#0b0906d9); border:2px ridge #67523b; clip-path:polygon(0 0,100% 0,100% 100%,15% 100%,11% 50%,4% 50%); }
 #batteryCount::before { content:' · '; }
 #batteryLights { display:flex; gap:.39cqw; margin-top:.54cqw; justify-content:end; }
 #batteryLights i { display:block; position:relative; width:1.86cqw; aspect-ratio:1; background:#160e0b; border:.18cqw ridge #715134; }
-#stage :is(.siege-dot,#batteryLights i):not(.on)::after,#stage :is(.siege-dot,#batteryLights i):not(.on)::before { content:''; position:absolute; width:80%; height:10%; background:linear-gradient(#ce5540,#772515); top:45%; left:10%; transform:rotate(45deg); }
+#stage :is(.siege-dot,#batteryLights i):not(.on)::after,#stage :is(.siege-dot,#batteryLights i):not(.on)::before { content:''; position:absolute; width:66%; height:12%; background:linear-gradient(#ce5540,#772515); top:44%; left:17%; transform:rotate(45deg); }
 #stage :is(.siege-dot,#batteryLights i):not(.on)::after { transform:rotate(-45deg); }
 #stage :is(.siege-dot,#batteryLights i).on { background:radial-gradient(#fffbd5 4%,#ffc254 35%,#983908 63%,#30180d 72%); border-color:#c7944e; box-shadow:0 0 .8cqw #ef8a38; }
+#stage #siegeRow .siege-dot:not(.on)::before { transform:rotate(33deg); }
+#stage #siegeRow .siege-dot:not(.on)::after { transform:rotate(-33deg); }
 #siegeRow .siege-dot.on::before { background:radial-gradient(ellipse at 50% 80%,#ffc56263,transparent 65%); }
 /* The painted openings are trapezoids. Only the landscape is clipped. */
 #overlay .mwin { background:none; overflow:visible; box-shadow:none; border:0; }
@@ -71,29 +73,24 @@ html.fitted:not(.reduce-motion,.flat-table) .seat.pop .relic { animation:seat-re
 /* Seven mission plaques retain their real counts, timers and suit icons. */
 body.missions-on-board #boardMissions { inset:0; width:auto; pointer-events:none; }
 body.missions-on-board #missions { position:absolute; inset:0; display:block!important; pointer-events:none; }
-body.missions-on-board #missions .mslot,#slots .slot { position:absolute; margin:0; left:var(--x); top:var(--y); width:15.4%; height:calc(var(--h)*.82); translate:-50% -50%; pointer-events:auto; }
-body.missions-on-board #missions .mslot { height:calc(var(--h)*.80); }
-body.missions-on-board #missions .mslot:nth-child(-n+3) { height:6.95%; }
-body.missions-on-board #missions .mslot:nth-child(4) { height:8.1%; }
-body.missions-on-board #missions .mslot:nth-child(5) { height:9.2%; }
-body.missions-on-board #missions .mslot:nth-child(6) { height:10.5%; }
-body.missions-on-board #missions .mslot:nth-child(7) { height:11.6%; }
+body.missions-on-board #missions .mslot,#slots .slot { position:absolute; margin:0; left:var(--x); top:var(--y); width:var(--w); height:var(--h); translate:-50% -50%; pointer-events:auto; }
+.quest-heading { position:absolute; left:49.3%; top:22%; translate:-50% -50%; font:bold small-caps 1.28cqw Georgia,serif; color:#e9ce9e; text-shadow:0 1px 2px #000; pointer-events:none; }
 body.missions-on-board #boardMissions #missions .mc { border:.29cqw ridge #9c794d; border-radius:.45cqw; box-shadow:0 .32cqw .58cqw #050403; background:#130e09; }
 body.missions-on-board #boardMissions #missions .mc:is(.selected,:hover,:focus-visible) { border-color:#f7cf7c; box-shadow:0 0 .9cqw #ffbf48,inset 0 0 .7cqw #ffbe52; }
 body.missions-on-board #boardMissions #missions .mc.urgent:not(.selected) { border-color:#be704a; }
 body.missions-on-board #boardMissions #missions .mc::after { background:linear-gradient(90deg,#0c0906f7,#0a0806cc 41%,#0b090628 84%),linear-gradient(0deg,#0a0706e0,transparent 80%); }
 body.missions-on-board #boardMissions #missions .mc-art { left:28%; }
-body.missions-on-board #boardMissions #missions .mc-name { font:500 1.23cqw/1.12 'Segoe UI',sans-serif; color:#fff5df; bottom:12%; left:5.5%; right:1%; text-shadow:0 1px 2px #000; }
+body.missions-on-board #boardMissions #missions .mc-name { font:500 1.23cqw/1.12 'Segoe UI',sans-serif; color:#fff5df; bottom:9%; left:5.5%; right:1%; text-shadow:0 1px 2px #000; }
 body.missions-on-board #boardMissions #missions .mc-bottom { position:absolute; inset:0; }
 body.missions-on-board #boardMissions #missions .mc-meta { position:absolute; inset:0; pointer-events:none; display:block; }
-body.missions-on-board #boardMissions #missions .mc-prog { position:absolute; left:5.5%; top:7%; color:#fff4d9; font:600 1.54cqw/1.1 'Segoe UI',sans-serif; }
+body.missions-on-board #boardMissions #missions .mc-prog { position:absolute; left:5.5%; top:7%; color:#fff4d9; font:600 1.4cqw/1.05 'Segoe UI',sans-serif; }
 body.missions-on-board #boardMissions #missions .mc-top { right:3%; top:5%; gap:.18cqw; }
 body.missions-on-board #boardMissions #missions .mc-chip { min-width:1.55cqw; padding:0 .26cqw; border-radius:.2cqw; height:1.64cqw; background:#0b0806d9; font-size:1.08cqw; }
 body.missions-on-board #boardMissions #missions .mc-mod { order:-1; font-size:.91cqw; }
 body.missions-on-board #boardMissions #missions .mc-bar { position:absolute; left:4%; right:4%; bottom:2%; height:.24cqw; border:0; }
-body.missions-on-board #boardMissions #missions .mc-tokens { position:absolute; display:flex; left:0; top:0; transform:translateX(-82%); }
+body.missions-on-board #boardMissions #missions .mc-tokens { position:absolute; display:flex; right:0; top:50%; transform:translate(100%,-50%); }
 body.missions-on-board #boardMissions #missions .mc:has(.mc-token) { overflow:visible; }
-body.missions-on-board #boardMissions #missions .mc-token { width:2.56cqw; height:2.56cqw; margin-left:-1cqw; }
+body.missions-on-board #boardMissions #missions .mc-token { width:2.4cqw; height:2.4cqw; margin:0; }
 #slots .slot { background:#100d09be!important; border:1px solid #97754a; }
 #slots .slot.selected { border-color:#ffdfa1; }
 #slots .slot .qmeta { left:7%; top:43%; }
@@ -207,7 +204,7 @@ body.missions-on-board #boardMissions #missions .mc-token { width:2.56cqw; heigh
   #stage .spot-name { font-size:2.15cqw; }
   #stage #phaseName { font-size:1.9cqw; }
   #shadowDeck { font-size:1.6cqw; width:19%; left:19%; }
-  #slots .slot { height:6.4%; }
+
 }
 #siegeRow .siege-dot.on { position:absolute; }
 .fitted .seat:not(.white,.black) .relic { display:none; }
@@ -221,9 +218,11 @@ body.missions-on-board #boardMissions #missions .mc-bottom { height:100%; align-
 }
 
 
-body.missions-on-board #boardMissions #missions .mc .mc-tokens { bottom:auto; left:0; top:0; transform:translate(-78%,-12%); }
-body.missions-on-board #boardMissions #missions .mc-tokens:has(:nth-child(3)) { display:grid; grid-template-columns:repeat(2,1.35cqw); row-gap:.08cqw; }
-body.missions-on-board #boardMissions #missions .mc-tokens:has(:nth-child(3)) .mc-token { width:1.82cqw; height:1.82cqw; }
+body.missions-on-board #boardMissions #missions .mc .mc-tokens { bottom:auto; left:auto; gap:0; }
+body.missions-on-board #boardMissions #missions .mc-tokens:has(:nth-child(2)) { display:grid; grid-template-columns:repeat(2,1.34cqw); }
+body.missions-on-board #boardMissions #missions .mc-tokens:has(:nth-child(2)) .mc-token { width:1.7cqw; height:1.7cqw; }
+body.missions-on-board #boardMissions #missions .mc-tokens:has(:nth-child(5)) { grid-template-columns:repeat(3,1cqw); grid-auto-rows:1cqw; }
+body.missions-on-board #boardMissions #missions .mc-tokens:has(:nth-child(5)) .mc-token { width:1.26cqw; height:1.26cqw; }
 body.missions-on-board #boardMissions #missions .mc-mod { letter-spacing:0; padding:0 .19cqw; }
 body.missions-on-board #boardMissions #missions .mc-art { filter:brightness(1.34) saturate(1.16); }
 body.missions-on-board #boardMissions #missions .mc.selected::after { box-shadow:inset 0 0 1.05cqw #ffb03488; }

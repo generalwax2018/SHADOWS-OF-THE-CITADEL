@@ -94,23 +94,21 @@
     } catch (e) { return null; }
   }
 
-  // ---------- board geometry (percent of board image 800x537) ----------
-
-  // Coordinates on the 1180 x 664 reference grid of the painted table.
-  const mounts = [[593,146,56],[591,188,57],[586,234,60],[580,285,65],
-                  [570,342,70],[567,406,79],[563,480,88],[557,565,100]];
-  const batteries = [[470,156],[455,182],[441,207],[426,233],[411,260],[387,288],
-                    [347,306],[310,322],[245,297],[281,267],[339,242],[382,211]];
-  function positions(node, [x,y,height]) {
+  // Coordinates in the painting's 1180 × 664 reference grid. The first
+  // frame carries the heading. Each remaining frame has its own bounds.
+  // [centre X, centre Y, width, height]
+  const mounts = [[605,188,158,42],[601,234,160,46],[599,286,168,52],
+                  [595,344,174,58],[591,409,180,66],[587,481,188,73],[579,566,194,87]];
+  // Nine inset rings follow the curve. The last three markers sit on engines.
+  const batteries = [[506,180,24,15],[501,200,26,16],[482,217,28,17],
+                     [475,238,30,18],[437,267,33,21],[387,288,34,21],
+                     [347,306,35,22],[311,321,36,22],[244,297,36,22],
+                     [282,270,33,22],[336,241,31,21],[383,211,29,20]];
+  function positions(node, [x,y,width,height]) {
     node.style.setProperty('--x',x/11.8+'%');
     node.style.setProperty('--y',y/6.64+'%');
-    if(height) node.style.setProperty('--h',height/6.64+'%');
-  }
-  // The painting has eight small recesses. Spread seven selectable quests
-  // across the full column and keep the lower entries slightly larger.
-  function questMount(i) {
-    const a=mounts[i],b=mounts[i+1];
-    return a.map((v,j)=>v+(b[j]-v)*i/(C.SLOTS-1));
+    node.style.setProperty('--w',width/11.8+'%');
+    node.style.setProperty('--h',height/6.64+'%');
   }
   function buildStatic() {
     const row = $('siegeRow');
@@ -133,7 +131,7 @@
     for (let i=0; i<C.SLOTS; i++) {
       const b = el('button', 'slot');
       b.type = 'button';
-      positions(b,questMount(i));
+      positions(b,mounts[i]);
       b.dataset.slot = i;
       b.addEventListener('click', () => onSlot(i));
       slots.appendChild(b);
@@ -704,7 +702,7 @@
     const newLines = s.log.slice(Math.min(ui.shownLog, s.log.length));
     s.quests.forEach((q, slot) => {
       const cell = box.children[slot];
-      positions(cell,questMount(slot));
+      positions(cell,mounts[slot]);
       const card = [...cell.children].find(c => c.classList.contains('mc') && !c.classList.contains('leaving'));
       const key = q ? q.id : '';
       if (card && card.dataset.qid === key) { updateCard(card, q, slot); return; }
