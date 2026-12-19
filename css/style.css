@@ -1190,3 +1190,20 @@ body.missions-on-board #missions .mc.selected { border-color: #f1cd87; box-shado
   .hand .card.art .suit-label { font-size: 9px; letter-spacing: 0; }
   .hand .card.art .ico { bottom: 16px; }
 }
+
+/* Guided practice: a floating coach card and a pulsing ring on the thing to tap. */
+.guide { position:fixed; z-index:60; padding:12px 14px 10px; background:linear-gradient(#211a12,#120e0a); border:2px solid #d8ae62; border-radius:10px;
+  box-shadow:0 14px 40px #000d,0 0 0 1px #000; color:#e9dfca; max-height:calc(100dvh - 24px); overflow-y:auto; }
+.guide[hidden] { display:none; }
+.guide.docked { left:8px; right:8px; width:auto; max-height:44dvh; }
+.guide small { color:#c9a76a; letter-spacing:.14em; text-transform:uppercase; font:600 10.5px 'Segoe UI',sans-serif; }
+.guide h3 { margin:2px 0 5px; font:600 18px Georgia,serif; color:#ffe1a3; }
+.guide p { margin:0 0 9px; font-size:14px; line-height:1.45; }
+.guide p b { color:#ffd88f; }
+.guide-actions { display:flex; gap:8px; justify-content:flex-end; }
+.guide-actions button { min-height:36px; padding:6px 14px; }
+html:not(.reduce-motion) .guide.fresh { animation:guide-in .28s ease-out; }
+@keyframes guide-in { from { opacity:0; transform:translateY(8px); } }
+.guide-target { outline:3px solid #ffd27a !important; outline-offset:3px; }
+html:not(.reduce-motion) .guide-target { animation:guide-pulse 1.3s ease-in-out infinite; }
+@keyframes guide-pulse { 50% { outline-color:#ffd27a33; outline-offset:7px; } }

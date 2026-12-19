@@ -507,7 +507,6 @@
 
     renderTrail(s);
     { const rn = s.rumors.length; if (ui.rumorCount != null && rn > ui.rumorCount) { const d = $('rumorDot'); const on = document.querySelector('.tabbar button.sel'); if (d && on && on.dataset.tab !== 'rumors') d.hidden = false; } ui.rumorCount = rn; }
-    renderCoach();
     if (online) updateNetChip();
     renderWindows();
     renderMissions();
@@ -516,6 +515,7 @@
     renderParty();
     $('rumors').innerHTML = inquest.rumors(s);
     autoExpedition();
+    renderCoach();          // last: it points at buttons and cards rendered above
   }
 
   // ---------- live mission windows (the board's two right-hand panels) ----------
@@ -1412,12 +1412,16 @@
     leaveOnline(); ui.preview = false;
     startFrom(C.createGame({ seed: 7, partySize: 3, difficulty: 'easy' }));
     ui.coach = true;
+    guide.start();
     render();
   }
+  var guide = null;   // var: render() can run before this line during start-up
   function renderCoach() {
     const box = $('coach'), s = game;
     if (!box) return;
     const p = s && s.party[s.active];
+    if (!ui.coach && guide && guide.on) guide.stop();
+    if (ui.coach && guide && guide.on && !online) { box.hidden = true; guide.update(); return; }   // the floating walkthrough
     if (!ui.coach || !s || s.over || online || !p) { box.hidden = true; return; }
     const q = activeQuest(), pairs = C.suitPowers(s, s.active, ui.picked).length;
     let t;
@@ -1726,6 +1730,7 @@
   }
 
   const { openRules } = window.CitadelRules({ $, openModal, closeModal, startTour });
+  guide = window.CitadelGuide({ $, C, esc, state: () => game, ui, activeQuest });
   function openSettings() {
     const pct = Math.round(SET.volume * 100);
     openModal('<h2 id="modalTitle">Settings</h2>' +
@@ -1852,7 +1857,7 @@
   function maybeStartTour() {
     if (ui.fast || online) return;
     let done = false; try { done = localStorage.getItem(TOUR_KEY) === '1'; } catch (e) { /* ignore */ }
-    if (!done) setTimeout(() => { if (!tour.on && $('modal').hidden) startTour(); }, 700);
+    if (!done) setTimeout(() => { if (!tour.on && !ui.coach && $('modal').hidden) startTour(); }, 700);
   }
   // ---------- weather ----------
   const weather = { kind: 'clear', drops: [], raf: 0 };

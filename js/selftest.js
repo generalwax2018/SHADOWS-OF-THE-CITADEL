@@ -708,10 +708,28 @@
       document.querySelectorAll('#modal [data-a="view"]').forEach(b => b.click());
     }    // guided practice game
     { window.__citadel.startPractice();
-      const cb = document.getElementById('coach');
-      check('Practice starts a 3-defender easy game with a coach', window.__citadel.game.party.length === 3 && window.__citadel.game.difficulty === 'easy' && !cb.hidden && /Step 1/.test(cb.textContent));
-      click(cb.querySelector('button'));
-      check('the coach can be dismissed', document.getElementById('coach').hidden); }    // the crash guard: an error is reported to the player and collected, and the game stays usable
+      const G = () => document.querySelector('.guide'), title = () => (G() && !G().hidden && G().querySelector('h3')) ? G().querySelector('h3').textContent : '';
+      const tgt = () => document.querySelector('.guide-target');
+      const tick = () => new Promise(r => setTimeout(r, 30));
+      check('Practice starts a 3-defender easy game with the walkthrough', window.__citadel.game.party.length === 3 && window.__citadel.game.difficulty === 'easy' && /Welcome/.test(title()) && document.getElementById('coach').hidden, title());
+      click(G().querySelector('[data-g="next"]'));
+      check('the walkthrough introduces the active defender', /goes first/.test(title()) && tgt() === document.getElementById('activePanel'), title());
+      click(G().querySelector('[data-g="next"]'));
+      const card = tgt();
+      check('it points at a mission card to tap', /Choose a mission/.test(title()) && !!card && card.closest('#missions') !== null, title());
+      click(card); await tick();
+      check('opening the mission points at Move here', /Move here/.test(title()) && tgt() && tgt().dataset.a === 'go', title());
+      click(tgt()); await tick();
+      check('after moving it asks for cards from the hand', /Pick your cards/.test(title()) && tgt() === document.getElementById('hand'), title());
+      click(document.querySelector('#hand .card')); await tick();
+      check('selecting a card points at the Play button', /Play them/.test(title()) && /^Play /.test(tgt().textContent), title());
+      click(tgt()); await tick();
+      if (window.__citadel.game.actionsLeft > 0) { click(Array.from(document.querySelectorAll('#actions button')).find(b => /^Gather/.test(b.textContent))); await tick(); }
+      check('with no actions left it points at End turn', /End the turn/.test(title()) && /End turn/i.test(tgt().textContent), title());
+      click(tgt()); await tick();
+      check('after the turn it explains the Shadow card on the path', /Shadow strikes/.test(title()) && tgt() === document.getElementById('trail'), title());
+      click(G().querySelector('[data-g="stop"]'));
+      check('the walkthrough can be ended', !G() && !tgt()); }    // the crash guard: an error is reported to the player and collected, and the game stays usable
     {
       const before = window.__citadelErrors.length;
       H.reportError(new Error('test error'));

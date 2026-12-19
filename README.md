@@ -276,7 +276,7 @@ Things to know:
 On a desktop screen the board is sized to fit your window height, so the board and the Shadow trail are visible without scrolling. Defenders, Rumors and the Chronicle share one tabbed panel (a red dot on **Rumors** means a new sabotage rumor), and the missions are listed on the board's centre column (on a board at least 700 pixels wide; on smaller screens the list goes under the board). Click a mission to select it.
 
 ### Practice, Undo and more
-- **Practice (guided)** on the setup screen starts a short easy 3-defender game with a coach box that says what to do next.
+- **Practice (guided)** on the setup screen starts a short easy 3-defender game with a walkthrough. A floating card explains each idea the first time it comes up (missions, favoured suits, card powers, the Shadow, wounds, the Traitor), highlights the one thing to tap next and scrolls it into view, so it also works on a phone. **End guide** stops it at any time.
 - **Undo** (offline only, key **U**) takes back your last action this turn. It is not available after End turn, for
   accusations, online, or for anything that revealed new cards (gathering, a completed mission), since that would let
   you peek at the deck and choose again.
